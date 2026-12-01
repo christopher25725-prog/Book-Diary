@@ -408,6 +408,10 @@ button.award-winner:hover strong{color:var(--gold)}
 .series-add-msg{grid-column:1/-1;margin:0;color:var(--green)}
 @media (max-width:600px){.series-books.editing li{flex-wrap:wrap}.series-books.editing .sb-edit{width:100%;justify-content:flex-end}.series-add{grid-template-columns:1fr}}
 @media (max-width:850px){header{position:static!important}}
+/* on hold */
+.tag.hold{background:color-mix(in srgb,var(--muted) 30%,var(--panel));color:var(--text)}
+.on-hold{margin-top:14px}.on-hold summary{cursor:pointer;font:600 .78rem/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 0}
+.on-hold summary span{color:var(--gold);margin-left:6px}.on-hold[open] summary{margin-bottom:8px}
 
 /* ---- modern layer ---- */
 :root{font:16px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,system-ui,sans-serif;--radius:14px}
@@ -515,6 +519,8 @@ function memo(name,fn){ const c=memo.store[name]; if(c&&c.j===journal&&c.e===ent
 memo.store={};
 const bookKey = b => norm(b.title)+"|"+norm(b.author||"");
 const isReading = b => b.status ? b.status==="reading" : Boolean(b.start && !b.end && b.rating==null);
+const isOnHold = b => b.status==="onhold";
+const isDone = b => !isReading(b) && !isOnHold(b);
 function refreshJournal(){
  const deleted = new Set(journal.deleted);
  const baseKeys = new Set(base.entries.map(bookKey));
@@ -551,16 +557,16 @@ let favorites = defaultFavorites();
 function saveFavorites(){ const next={...journal,favorites:[...favorites]}; if(saveJournal(next)) journal=next; }
 const score = b => b.rating != null ? `<span class="score">${number(b.rating)}/10</span>` : "";
 function cover(book) {
-  return `<span class="cover"><span class="placeholder">${esc(book.title)}</span>${book.images?.[0] ? `<img src="${esc(book.images[0])}" alt="" loading="lazy" onerror="this.remove()">` : ""}${score(book)}${!series.includes(book)&&isReading(book)?'<span class="tag">Reading</span>':""}${rereadsOf(book).length?`<span class="tag reread" title="Read ${rereadsOf(book).length+1} times">↻ ${rereadsOf(book).length+1}×</span>`:""}</span>`;
+  return `<span class="cover"><span class="placeholder">${esc(book.title)}</span>${book.images?.[0] ? `<img src="${esc(book.images[0])}" alt="" loading="lazy" onerror="this.remove()">` : ""}${score(book)}${!series.includes(book)&&isReading(book)?'<span class="tag">Reading</span>':!series.includes(book)&&isOnHold(book)?'<span class="tag hold">On hold</span>':""}${rereadsOf(book).length?`<span class="tag reread" title="Read ${rereadsOf(book).length+1} times">↻ ${rereadsOf(book).length+1}×</span>`:""}</span>`;
 }
 const card = b => `<button class="book" data-id="${ids.get(b)}" title="${esc(b.title)}">${cover(b)}<strong>${esc(b.title)}</strong><small>${esc(b.author||b.kind)}${b.year ? " · "+b.year : ""}</small></button>`;
 const grid = (records, shelf=false) => `<div class="grid ${shelf?"shelf":""}">${records.map(card).join("")}</div>`;
-const entryDate = b => isReading(b) ? (b.start?" · Started "+date(b.start):" · Reading") : b.end?" · "+date(b.end):b.logged?" · Added "+date(b.logged):b.dateLabel?" · "+esc(b.dateLabel):"";
+const entryDate = b => isOnHold(b) ? " · On hold"+(b.start?" since starting "+date(b.start):"") : isReading(b) ? (b.start?" · Started "+date(b.start):" · Reading") : b.end?" · "+date(b.end):b.logged?" · Added "+date(b.logged):b.dateLabel?" · "+esc(b.dateLabel):"";
 const entry = b => `<button class="entry" data-id="${ids.get(b)}">${cover(b)}<span><strong>${esc(b.title)}</strong><small>${esc(b.kind)}${entryDate(b)}</small></span>${score(b)}</button>`;
 const heading = (title,link,label) => `<div class="section-title"><h2>${title}</h2>${link?`<a href="#${link}">${label}</a>`:""}</div>`;
 const readingHeading = () => `<div class="section-title"><h2>Currently reading</h2><button class="btn small" type="button" data-add-reading>+ Add book</button></div>`;
 const metrics = pairs => `<div class="metrics">${pairs.map(([value,label])=>`<div class="metric"><strong>${value}</strong><small>${label}</small></div>`).join("")}</div>`;
-const finishedIn = y => entries.filter(b=>!isReading(b) && (b.end ? b.end.startsWith(String(y)) : b.year===y));
+const finishedIn = y => entries.filter(b=>isDone(b) && (b.end ? b.end.startsWith(String(y)) : b.year===y));
 const goalFor = y => Number(journal.goals[y] ?? base.goals?.[y]) || 0;
 function goalPanel(y=thisYear){
  const done = finishedIn(y).length, goal = goalFor(y);
@@ -593,14 +599,14 @@ setInterval(()=>{
 function profile(){
  const art = heroPicks(3);
  const picks = favorites.map(t=>entries.find(b=>b.title===t)).filter(Boolean);
- const reading = ordered.filter(isReading);
+ const reading = ordered.filter(isReading), held = ordered.filter(isOnHold);
  return `<div class="hero"><div class="hero-copy"><span class="eyebrow">Christopher Müller</span><h1>Book <em>Diary</em></h1><p>Books, comics, manga, and audio dramas.</p><a class="btn primary" href="#books">Browse the library</a></div><div class="hero-art" aria-hidden="true">${art.map(src=>`<img src="${esc(src)}" alt="" onerror="heroFail(this)">`).join("")}</div></div>
  ${metrics([[entries.length,"Library entries"],[finishedIn(thisYear).length,`Finished in ${thisYear}`],[average+"/10","Average rating"],[series.length,"Series journals"]])}
- <div class="split"><section class="flush">${readingHeading()}${reading.length?`<div class="rows">${reading.map(entry).join("")}</div>`:`<p class="muted">Nothing on the go. Add a book, or mark an entry as “Currently reading” in its editor.</p>`}</section><section class="flush">${heading("This year")}${goalPanel()}</section></div>
+ <div class="split"><section class="flush">${readingHeading()}${reading.length?`<div class="rows">${reading.map(entry).join("")}</div>`:`<p class="muted">Nothing on the go. Add a book, or mark an entry as “Currently reading” in its editor.</p>`}${held.length?`<details class="on-hold"><summary>On hold <span>${held.length}</span></summary><div class="rows">${held.map(entry).join("")}</div></details>`:""}</section><section class="flush">${heading("This year")}${goalPanel()}</section></div>
  ${continueShelf()}
  ${(()=>{ const a=onThisDay(), q=quoteCard(); return a||q?`<div class="split extras">${a}${q}</div>`:""; })()}
  <section>${heading("Favorites")}${picks.length?grid(picks,true):'<p class="muted">Open an entry to add it to your favorites.</p>'}</section>
- <section>${heading("Latest diary entries","diary","View diary")}<div class="rows">${ordered.filter(b=>!isReading(b)&&(b.end||b.logged)).slice(0,5).map(entry).join("")}</div></section>`;
+ <section>${heading("Latest diary entries","diary","View diary")}<div class="rows">${ordered.filter(b=>isDone(b)&&(b.end||b.logged)).slice(0,5).map(entry).join("")}</div></section>`;
 }
 const opts = (first,values) => `<option value="">${first}</option>${values.map(v=>`<option>${esc(v)}</option>`).join("")}`;
 /* long lists: draw the first part now, the rest as you scroll towards it */
@@ -621,7 +627,7 @@ function progressive(host,chunks){
 }
 const hasReview=b=>(b.body||[]).some(p=>String(p).trim());
 function collection(isDiary){
- main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
+ main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>On hold</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
  const fieldIds = ["query","kind","year","has-review", ...(isDiary?[]:["sort"]), ...(document.getElementById("tag")?["tag"]:[])];
  const [query,kind,year,sort] = ["query","kind","year","sort"].map(id=>document.getElementById(id));
  const tag=document.getElementById("tag"), review=document.getElementById("has-review");
@@ -635,6 +641,7 @@ function collection(isDiary){
   if(sort?.value==="Highest rated") list.sort((a,b)=>(b.rating??-1)-(a.rating??-1));
   if(sort?.value==="Title A–Z") list.sort((a,b)=>a.title.localeCompare(b.title));
   if(sort?.value==="Currently reading") list = list.filter(isReading);
+  if(sort?.value==="On hold") list = list.filter(isOnHold);
   document.querySelector("#count").textContent = `${list.length} ${list.length===1?"entry":"entries"}`;
   const res=document.querySelector("#results");
   if(!list.length){ stopProgressive(); res.innerHTML='<p class="muted">No matching entries.</p>'; return; }
@@ -644,10 +651,11 @@ function collection(isDiary){
    progressive(res.firstChild,chunks); return;
   }
   if(isDiary){
-   const keyOf = b => isReading(b) ? "reading" : (b.end||b.logged)?.slice(0,7) || (b.year ? String(b.year) : "");
+   const keyOf = b => isReading(b) ? "reading" : isOnHold(b) ? "onhold" : (b.end||b.logged)?.slice(0,7) || (b.year ? String(b.year) : "");
    const months = list.reduce((map,b)=>{const key=keyOf(b);map.set(key,[...(map.get(key)||[]),b]);return map;},new Map());
-   const label = key => key==="reading"?"Currently reading":key.length===7?monthFmt.format(new Date(key+"-01")):(key||"Undated")+(key.length===4?" · No finish date":"");
-   const groups=[...months].sort(([a],[b])=>a==="reading"?-1:b==="reading"?1:b.localeCompare(a));
+   const label = key => key==="reading"?"Currently reading":key==="onhold"?"On hold":key.length===7?monthFmt.format(new Date(key+"-01")):(key||"Undated")+(key.length===4?" · No finish date":"");
+   const rank=k=>k==="reading"?0:k==="onhold"?1:2;
+   const groups=[...months].sort(([a],[b])=>rank(a)-rank(b)||b.localeCompare(a));
    const chunks=[]; let part=[], n=0;
    const flush=()=>{ const g=part; chunks.push(()=>g.map(([key,records])=>`<h3 class="diary-month">${label(key)}</h3><div class="rows">${records.map(entry).join("")}</div>`).join("")); part=[]; n=0; };
    for(const grp of groups){ part.push(grp); n+=grp[1].length; if(n>=(chunks.length?100:40)) flush(); }
@@ -668,7 +676,7 @@ function statistics(){
  const scope = y ? entries.filter(b=>b.year===y) : entries;
  const scopeRated = scope.filter(b=>b.rating!=null);
  const avg = scopeRated.length?(scopeRated.reduce((s,b)=>s+b.rating,0)/scopeRated.length).toFixed(1):"—";
- const finished = y ? finishedIn(y) : entries.filter(b=>!isReading(b));
+ const finished = y ? finishedIn(y) : entries.filter(isDone);
  const timeline = y
   ? monthNames.map((m,i)=>[m,finished.filter(b=>b.end?.slice(5,7)===String(i+1).padStart(2,"0")).length])
   : [...years].reverse().map(yr=>[yr,finishedIn(yr).length]);
@@ -732,9 +740,10 @@ function tbrTable(){
 function tbr(){
  const {active}=backlog();
  const togo=active.reduce((s,x)=>s+(x.total?Math.max(0,x.total-x.read):0),0);
- const reading = ordered.filter(isReading);
- return `<h1>To Read</h1>${metrics([[reading.length,"Currently reading"],[wantList().length,"Want to read"],[active.length,"Series in progress"],[number(togo),"Books left in them"]])}
+ const reading = ordered.filter(isReading), held = ordered.filter(isOnHold);
+ return `<h1>To Read</h1>${metrics([[reading.length,"Currently reading"],...(held.length?[[held.length,"On hold"]]:[]),[wantList().length,"Want to read"],[active.length,"Series in progress"],[number(togo),"Books left in them"]])}
  <section class="flush">${readingHeading()}${reading.length?grid(reading):'<p class="muted">Nothing on the go right now.</p>'}</section>
+ ${held.length?`<section>${heading("On hold")}<p class="muted small">Started, then paused. Pick one back up from its page.</p>${grid(held)}</section>`:""}
  ${spinSection()}
  ${wantSection()}
  ${backlogSection()}`;
@@ -1023,7 +1032,7 @@ function autoSort(items,pos){
 const finishDate = b => b.end||b.start||b.logged||"";
 function autoRankings(){
  const pos=manualOrder("Main");
- const fromEntries=kind=>autoSort(entries.filter(b=>b.kind===kind && b.rating!=null && !isReading(b)).map(b=>({name:b.title,rating:b.rating,book:b,key:b.title,date:finishDate(b)})),pos);
+ const fromEntries=kind=>autoSort(entries.filter(b=>b.kind===kind && b.rating!=null && isDone(b)).map(b=>({name:b.title,rating:b.rating,book:b,key:b.title,date:finishDate(b)})),pos);
  const kindNames=[["Book","Books"],["Comic & manga","Comics & manga"],["Audio drama","Audio dramas"],["Nonfiction","Nonfiction"]];
  const cats=[];
  const seriesItems=series.map(s=>{
@@ -1041,7 +1050,7 @@ function autoRankings(){
 }
 function autoYearly(){
  const pos=manualOrder("Yearly"), byYear=new Map();
- for(const b of entries){ if(b.rating==null||isReading(b)||!b.year) continue; const y=String(b.year); if(!byYear.has(y)) byYear.set(y,[]); byYear.get(y).push({name:b.title,rating:b.rating,book:b,key:b.title,date:finishDate(b)}); }
+ for(const b of entries){ if(b.rating==null||!isDone(b)||!b.year) continue; const y=String(b.year); if(!byYear.has(y)) byYear.set(y,[]); byYear.get(y).push({name:b.title,rating:b.rating,book:b,key:b.title,date:finishDate(b)}); }
  return [...byYear].map(([year,items])=>({year,items:autoSort(items,pos)})).sort((a,b)=>b.year.localeCompare(a.year));
 }
 const modeSwitch=(key)=>{ const mode=listMode(key); return `<div class="mode-switch" role="group" aria-label="List source"><button type="button" class="${mode==="auto"?"active":""}" aria-pressed="${mode==="auto"}" data-list-mode="${key}:auto">Automatic</button><button type="button" class="${mode==="manual"?"active":""}" aria-pressed="${mode==="manual"}" data-list-mode="${key}:manual">My list</button></div>`; };
@@ -1546,7 +1555,7 @@ function seriesStatsRaw(){
  return names.map(name=>{
   const sj=series.find(s=>s.title===name);
   const books=entries.filter(b=>b.series===name).sort((a,b)=>finishDate(a).localeCompare(finishDate(b)));
-  const done=books.filter(b=>!isReading(b)), reading=books.filter(isReading), rated=done.filter(b=>b.rating!=null);
+  const done=books.filter(isDone), reading=books.filter(isReading), onHold=books.filter(isOnHold), rated=done.filter(b=>b.rating!=null);
   const tbr=tbrRows.find(r=>seriesMatch(r[0],name));
   const info=journal.seriesInfo?.[name]||{};
   const numbered=done.map(b=>parseFloat(b.seriesNumber)).filter(n=>!isNaN(n));
@@ -1627,6 +1636,13 @@ function quoteCard(){
 
 
 
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-hold],[data-resume]"); if(!b) return;
+ const book=all[Number(b.dataset.hold??b.dataset.resume)]; if(!book) return;
+ const title=book.title;
+ patchEntry(book,{status:b.dataset.hold!=null?"onhold":"reading"});
+ const fresh=entries.find(x=>x.title===title); const y=window.scrollY; render(); window.scrollTo(0,y); if(fresh) showBook(fresh);
+});
 /* ----- one view for every series ----- */
 function allSeriesNames(){ return [...new Set([...series.map(s=>s.title),...entries.map(b=>b.series).filter(Boolean)])].sort((a,b)=>a.localeCompare(b)); }
 function canonicalSeries(name){ const n=cleanName(name); if(!n) return ""; return allSeriesNames().find(s=>norm(s)===norm(n))||n; }
@@ -1799,7 +1815,7 @@ function spin(){
 }
 /* ----- expectation vs reality ----- */
 function expectationItems(yearFilter=null){
- const items=entries.filter(b=>typeof b.expectation==="number"&&b.rating!=null&&!isReading(b)&&(!yearFilter||b.year===yearFilter)).map(b=>({name:b.title,book:b,expect:b.expectation,rating:b.rating,author:b.author||"",kind:"Entry"}));
+ const items=entries.filter(b=>typeof b.expectation==="number"&&b.rating!=null&&isDone(b)&&(!yearFilter||b.year===yearFilter)).map(b=>({name:b.title,book:b,expect:b.expectation,rating:b.rating,author:b.author||"",kind:"Entry"}));
  if(!yearFilter) for(const r of (sheets["TBR Series"]||[]).slice(1)) if(typeof r[0]==="string"&&typeof r[3]==="number"&&typeof r[4]==="number"&&!items.some(i=>seriesMatch(i.name,r[0]))){ const b=findBook(r[0]); items.push({name:r[0],book:b,expect:r[3],rating:r[4],author:b?.author||"",kind:"Series"}); }
  return items.map(i=>({...i,diff:Math.round((i.rating-i.expect)*10)/10})).sort((a,b)=>b.diff-a.diff);
 }
@@ -1968,8 +1984,8 @@ function showBook(book,{journalEntry=false}={}){
  detailBook=book;
  const isSeries=series.includes(book);
  const related=entries.filter(b=>b.series===book.title);
- const range = book.start && book.end ? date(book.start)+" – "+date(book.end) : isReading(book)&&book.start ? "Started "+date(book.start) : book.dateLabel || "";
- document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button><button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
+ const range = book.start && book.end ? date(book.start)+" – "+date(book.end) : (isReading(book)||isOnHold(book))&&book.start ? "Started "+date(book.start)+(isOnHold(book)?" · on hold":"") : book.dateLabel || "";
+ document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button>${!isSeries&&isReading(book)?`<button class="btn" data-hold="${ids.get(book)}">⏸ Put on hold</button>`:""}${!isSeries&&isOnHold(book)?`<button class="btn primary" data-resume="${ids.get(book)}">▶ Resume reading</button>`:""}<button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
  ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.series&&!series.includes(book)?`<button type="button" class="link-btn" data-series-open="${esc(book.series)}">${book.seriesNumber?`#${esc(book.seriesNumber)} in `:"Part of "}${esc(book.series)}</button>`:"",book.source==="Goodreads"?"imported from Goodreads":""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
  ${tagChips(book)}
  <div class="review-body">${(book.body||[]).map(p=>`<p>${esc(p)}</p>`).join("")||'<p class="muted">No written review in the journal.</p>'}</div>
@@ -2314,9 +2330,9 @@ function openEditor(candidate={},existing){
  <label class="wide">Title<input name="title" required maxlength="300" value="${esc(book.title)}" ${existing?"readonly":""}></label>
  <label>Author<input name="author" maxlength="300" value="${esc(book.author||candidate.author)}"></label>
  <label>Format<select name="kind">${kinds.map(k=>`<option ${k===(book.kind||"Book")?"selected":""}>${esc(k)}</option>`).join("")}</select></label>
- <label>Status<select name="status"><option value="finished" ${isReading(book)?"":"selected"}>Finished</option><option value="reading" ${isReading(book)?"selected":""}>Currently reading</option></select></label>
+ <label>Status<select name="status"><option value="finished" ${isDone(book)?"selected":""}>Finished</option><option value="reading" ${isReading(book)?"selected":""}>Currently reading</option><option value="onhold" ${isOnHold(book)?"selected":""}>On hold</option></select></label>
  <label>Started<input type="date" name="start" value="${esc(book.start)}"></label>
- <label>Finished<input type="date" name="end" value="${esc(book.end)}" ${isReading(book)?"disabled":""}></label>
+ <label>Finished<input type="date" name="end" value="${esc(book.end)}" ${isDone(book)?"":"disabled"}></label>
  <label>Rating out of 10<input type="number" min="1" max="10" step="0.1" name="rating" value="${esc(book.rating)}" placeholder="Unrated"></label>
  <label>Series<input name="series" list="series-names" maxlength="180" value="${esc(book.series||"")}" placeholder="Standalone — or type a series" autocomplete="off"><datalist id="series-names">${allSeriesNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label>
  <label>Number in series<input name="seriesNumber" type="number" min="0" max="9999" step="0.1" value="${esc(book.seriesNumber??"")}" placeholder="e.g. 3"></label>
@@ -2330,7 +2346,7 @@ function openEditor(candidate={},existing){
  const form=document.querySelector("#book-editor");
  let newCover=null;
  form.elements.status.addEventListener("change",()=>{
-  const reading=form.elements.status.value==="reading";
+  const reading=form.elements.status.value!=="finished";
   form.elements.end.disabled=reading;
   if(reading) form.elements.end.value="";
  });
@@ -2347,7 +2363,7 @@ function openEditor(candidate={},existing){
  form.addEventListener("submit",event=>{
   event.preventDefault();
   const values=Object.fromEntries(new FormData(form));
-  values.end=values.status==="reading"?"":(values.end||"");
+  values.end=values.status!=="finished"?"":(values.end||"");
   const error=document.querySelector("#log-error");
   const title=values.title.trim();
   if(!title) {error.textContent="Enter a title.";return;}
