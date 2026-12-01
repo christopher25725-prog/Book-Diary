@@ -395,7 +395,7 @@ button.award-winner:hover strong{color:var(--gold)}
 .search-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}.search-actions .btn{margin:0}
 .want-on{color:var(--green);font-size:.82rem;text-align:center}
 @media (max-width:600px){.series-head .series-dlg-cover{width:84px}.series-books button:not(.btn),.sb-want{grid-template-columns:40px 30px minmax(0,1fr) auto;gap:8px}}
-.hero-art img{transition:opacity .45s ease,filter .45s ease}.hero-art img.swap{opacity:0;filter:blur(4px)}@media (prefers-reduced-motion:reduce){.hero-art img{transition:none}}
+.hero-art img{transition:opacity 1.2s ease-in-out,filter 1.2s ease-in-out}.hero-art img.swap{opacity:0;filter:blur(2px)}@media (prefers-reduced-motion:reduce){.hero-art img{transition:none}}
 /* series membership editing */
 .series-books li{display:flex;gap:8px;align-items:center}.series-books li>button{flex:1;min-width:0}
 .sb-edit{display:flex;gap:6px;align-items:center;flex:none}.sb-edit .btn{margin:0}
@@ -541,10 +541,10 @@ setInterval(()=>{
  const img=imgs[heroSlot%imgs.length]; heroSlot++;
  const src=heroNext(); if(!src) return;
  const pre=new Image();
- pre.onload=()=>{ img.classList.add("swap"); setTimeout(()=>{ img.src=src; img.classList.remove("swap"); },450); };
+ pre.onload=()=>{ img.classList.add("swap"); setTimeout(()=>{ img.src=src; (img.decode?img.decode():Promise.resolve()).catch(()=>{}).then(()=>img.classList.remove("swap")); },1250); };
  pre.onerror=()=>heroBad.add(src);
  pre.src=src;
-},4500);
+},7000);
 function profile(){
  const art = heroPicks(3);
  const picks = favorites.map(t=>entries.find(b=>b.title===t)).filter(Boolean);
