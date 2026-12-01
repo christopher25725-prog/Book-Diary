@@ -1261,6 +1261,250 @@ button.award-winner:hover strong{color:var(--gold)}
 }
 .want-more{margin-top:12px}
 .rank-more{margin:12px 0 0}
+
+/* ---- year in review, series, spin, expectations, quotes, rereads, moods ---- */
+.tag.reread{left:7px;right:auto;bottom:auto;top:7px;background:#18150fe8;color:var(--gold);border:1px solid #edb87988;text-transform:none;letter-spacing:0}
+.cover .score~.tag.reread{top:7px}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.tag-chip{border:1px solid #b7c8a455;background:#2c3226;color:var(--green);border-radius:20px;padding:2px 10px;font-size:.8rem}.tag-chip:hover{border-color:var(--green);color:var(--text)}
+.tag-suggest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:-6px}
+.tag-inline{display:inline-block;background:var(--green);color:#1a2012;border-radius:3px;padding:0 6px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+/* detail extras */
+.detail-extra{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}.detail-extra h3{font-size:1.2rem;margin:0 0 10px}
+.reads{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.reads li{display:flex;align-items:center;gap:12px;padding:7px 10px;background:#1d201b;border-radius:6px}.reads li span{flex:1}.reads b{font:1.05rem var(--serif);font-weight:400}
+.reread-form{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0}
+.detail-quotes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.detail-quotes li{position:relative;padding:10px 40px 10px 14px;border-left:3px solid var(--gold);background:#1d201b;border-radius:0 6px 6px 0}.detail-quotes blockquote{margin:0;font:1.05rem/1.5 var(--serif);font-style:italic}.detail-quotes .icon{position:absolute;top:6px;right:6px}
+.quote-form{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:start}.quote-form textarea,.quote-form input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;resize:vertical}.quote-form textarea:focus,.quote-form input:focus{border-color:var(--gold);outline:none}
+.diff{display:inline-block;min-width:3.2em;text-align:center;border-radius:4px;padding:1px 6px;font-size:.8rem;font-weight:650}.diff.up{background:#2c3226;color:#c8d4b4}.diff.down{background:#3a2622;color:#f0b7b0}.diff.flat{background:#2a2b27;color:var(--muted)}
+/* profile extras */
+.split.extras{margin-top:30px}
+.continue-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.continue-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.continue-card:hover{border-color:var(--gold)}.continue-card .row-cover{width:44px}.continue-card strong{display:block;font:1.05rem/1.2 var(--serif);font-weight:400}.continue-card small{display:block;color:var(--muted);font-size:.82rem;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otd h2,.quote-card h2{margin-top:0}.otd-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;padding:6px 0;width:100%}.otd-row .row-cover{width:34px}.otd-row strong{display:block;font-weight:500}.otd-row small{color:var(--muted);font-size:.8rem}.otd-row:hover strong{color:var(--gold)}
+.quote-card blockquote{margin:0 0 10px;font:1.25rem/1.45 var(--serif);font-style:italic}.quote-src{background:none;border:0;padding:0;color:var(--muted);font-size:.9rem;display:block;margin-bottom:8px;text-align:left}.quote-src:hover{color:var(--gold)}
+/* series */
+.series-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px;margin-bottom:18px}
+.series-card{display:grid;grid-template-columns:92px minmax(0,1fr);gap:18px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.series-card.complete{border-color:#edb87955}
+.series-cover{all:unset;cursor:pointer;display:block;align-self:start}.series-img{width:92px}.series-cover:hover .lcover{outline:2px solid var(--gold)}
+.series-body h3{margin:0;font-size:1.3rem}.series-body>small{display:block;margin-bottom:10px}
+.series-progress{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted)}.series-progress .bar{flex:1;height:8px;background:#30352c;border-radius:4px;overflow:hidden}.series-progress .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold))}
+.series-rate{display:grid;grid-template-columns:auto auto auto minmax(60px,1fr);gap:8px;align-items:center;margin:10px 0}.series-rate b{font:1.5rem/1 var(--serif);font-weight:400}.series-rate small{color:var(--muted);font-size:.75rem}
+.spark{width:100%;height:38px}
+.trend{font-size:.78rem;border-radius:4px;padding:2px 7px;white-space:nowrap}.trend.up{background:#2c3226;color:#c8d4b4}.trend.down{background:#3a2622;color:#f0b7b0}.trend.flat{background:#2a2b27;color:var(--muted)}
+.series-next{margin:4px 0 8px;font-size:.92rem}
+.series-edit{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin-top:8px}.series-edit label{display:grid;gap:3px;font-size:.78rem;color:var(--muted)}.series-edit input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:7px 9px}.series-edit .actions{grid-column:1/-1;display:flex;gap:8px}
+/* spin */
+.spin{margin-top:30px;border:1px solid #edb87955;border-radius:10px;padding:18px 20px;background:linear-gradient(160deg,#25271f,var(--panel) 70%)}
+.spin-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}.spin-head h2{margin:0}.spin-head p{margin:4px 0 0}
+.spin-card{display:grid;grid-template-columns:86px minmax(0,1fr);gap:18px;align-items:center;min-height:132px;margin:12px 0;padding:12px;border-radius:8px;background:#1a1c17}
+.spin-card>p{grid-column:1/-1;margin:0}.spin-card h3{margin:2px 0 4px;font-size:1.5rem}.spin-card p{margin:4px 0}.spin-cover{width:86px}
+.spin-card.spinning{grid-template-columns:1fr;text-align:center}.spin-flick h3{font-size:1.4rem;color:var(--muted);margin:0}
+.spin-btn{min-width:130px}
+/* expectations */
+.exp-summary{margin:0 0 12px}.exp-summary strong{font:1.5rem var(--serif);font-weight:400;color:var(--gold)}
+.exp-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.exp-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;padding:7px 10px;border-radius:6px;background:#1d201b}button.exp-row{cursor:pointer}button.exp-row:hover{outline:1px solid var(--gold)}
+.exp-name{min-width:0}.exp-name strong{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exp-name small{color:var(--muted);font-size:.78rem}.exp-vals{font-size:.85rem;color:var(--muted);white-space:nowrap}.exp-vals b{font:1.05rem var(--serif);font-weight:400}
+.exp-panel details{margin-top:8px}.exp-panel summary{cursor:pointer;color:var(--muted)}.exp-authors{margin:12px 0 0}
+.reread-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.reread-row:last-child{border:0}.reread-link{all:unset;cursor:pointer;display:grid}.reread-link small{color:var(--muted);font-size:.78rem}button.reread-link:hover strong{color:var(--gold)}
+/* year in review */
+.yir-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:6px}.yir-hero h1{font-size:clamp(2.4rem,6vw,4rem);margin:.1em 0 .15em}.yir-lede{font-size:1.1rem;max-width:62ch;margin:0}.yir-lede strong{color:var(--gold);font-weight:500}
+.yir-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin:26px 0}
+.yir-feature{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#25271f,var(--panel) 65%)}
+.yir-feature:first-child{border-color:#edb87977}.yir-feature:hover{border-color:var(--gold)}.yir-cover{width:120px}
+.yir-feature strong{display:block;font:1.6rem/1.15 var(--serif);font-weight:400;margin:4px 0}.yir-feature small{display:block;color:var(--muted)}.yir-score{display:block;font:2.2rem/1.1 var(--serif);margin-top:8px}.yir-score em{font-style:normal;font-size:.9rem;color:var(--muted)}
+.yir-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}.yir-stat strong{display:block;font:1.45rem/1.2 var(--serif);font-weight:400;margin:6px 0 2px}
+.yir-months{display:grid;grid-template-columns:repeat(12,minmax(64px,1fr));gap:6px;min-width:780px}
+.yir-month{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px;min-height:96px}.yir-month.empty{opacity:.45}.yir-month>span{display:block;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.yir-month>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:4px}.yir-month button{all:unset;cursor:pointer;display:block}.tl-cover{width:100%;border-radius:2px;box-shadow:none}.yir-month button:hover .tl-cover{outline:2px solid var(--gold)}
+.cal{display:grid;gap:4px;min-width:760px}.cal-months{display:grid;grid-template-columns:repeat(53,1fr);font-size:.7rem;color:var(--muted)}
+.cal-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.cal-day,.cal-pad{display:block;aspect-ratio:1;border-radius:2px}.cal-day{background:#24271f}.cal-day.l1{background:#5d6b49}.cal-day.l2{background:#93a46f}.cal-day.l3{background:#c9d79d}.cal-day.fin{outline:1.5px solid var(--gold);outline-offset:-1.5px}
+.cal-legend{display:flex;gap:4px;align-items:center;margin-top:10px}.cal-legend .cal-day{width:12px;height:12px}
+/* quotes view */
+.quote-hero{margin:0 0 24px;padding:26px 30px;border-radius:10px;background:linear-gradient(160deg,#25271f,var(--panel) 70%);border:1px solid var(--line)}
+.quote-hero blockquote{margin:0 0 12px;font:clamp(1.3rem,2.6vw,1.8rem)/1.4 var(--serif);font-style:italic}
+.quote-search{width:100%;max-width:360px;margin-bottom:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:4px}
+.quote-groups{display:grid;gap:16px}.quote-group{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:18px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.quote-book{all:unset;box-sizing:border-box;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}button.quote-book{cursor:pointer}.quote-book .row-cover{width:40px}.quote-book small{display:block;color:var(--muted)}
+.quote-group ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.quote-group li p{margin:0;font:1.05rem/1.5 var(--serif);font-style:italic;border-left:3px solid var(--gold);padding-left:12px}
+@media(max-width:700px){.quote-group{grid-template-columns:1fr}.yir-feature{grid-template-columns:86px minmax(0,1fr);gap:14px}.yir-cover{width:86px}.series-card{grid-template-columns:70px minmax(0,1fr);gap:12px}.series-img{width:70px}.spin-card{grid-template-columns:64px minmax(0,1fr)}.spin-cover{width:64px}.reread-form{grid-template-columns:1fr 1fr}.quote-form{grid-template-columns:1fr 70px}.quote-form .btn{grid-column:1/-1}.series-rate{grid-template-columns:auto auto auto}.series-rate .spark{grid-column:1/-1}}
+.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.cal-panel,.yir-months{min-width:0}main section,main .panel{min-width:0}
+.cal-day{background:#24271f}.cal-day.on{background:#3d4532}.cal-day.st{background:#93a46f}.cal-day.fin{background:var(--gold);outline:none}
+.cal-legend{gap:6px;flex-wrap:wrap}.cal-legend .cal-day{margin-left:8px}.cal-legend .cal-day:first-child{margin-left:0}
+/* want to read + cover fallback */
+.cover img,.lcover img{z-index:1}
+.want{margin-top:30px}.want .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.want h2 .small{font-family:system-ui,sans-serif;margin-left:6px}
+.want-search{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:8px 11px;border-radius:4px;min-width:200px}
+.want-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.want-card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.want-cover{width:58px}.want-card strong{display:block;font:1.05rem/1.25 var(--serif);font-weight:400}.want-card small{display:block;color:var(--muted);font-size:.8rem;margin:3px 0 8px}
+.want-actions{display:flex;gap:6px;flex-wrap:wrap}.want-actions .btn{margin:0}
+.facts{margin:10px 0 0}
+/* header buttons, backup dialog */
+.head-btns{display:flex;gap:6px;align-items:center}
+.backup-dialog{width:min(880px,calc(100% - 28px))}
+.backup-dialog h2:first-child{margin-top:0}
+.backup-dialog .metrics{margin-top:14px}
+/* rankings inside statistics */
+.stats-lists .seg{margin-bottom:6px}
+/* series backlog */
+.backlog .sheet-body>p{margin:0 0 6px}
+.bl-h{font:600 .78rem/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+.bl-h span,.bl-more summary span{color:var(--gold);margin-left:6px}
+.bl-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(160px,1fr) 64px auto;gap:16px;align-items:center;padding:8px 14px;border:1px solid transparent;border-radius:6px;background:var(--panel)}
+.bl-row:hover{border-color:var(--line)}
+.bl-mid{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bl-next{color:var(--text);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}.bl-actions .btn{margin:0}
+.bl-edit{grid-column:1/-1}
+.bl-more{margin-top:18px}.bl-more summary{cursor:pointer;font:600 .78rem/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 0}
+.bl-more[open] summary{margin-bottom:10px}
+.bl-hidden{list-style:none;padding:0;margin:0;display:grid;gap:6px}.bl-hidden li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 14px;background:var(--panel);border-radius:6px}
+@media (max-width:760px){
+ .bl-row{grid-template-columns:minmax(0,1fr) 54px;row-gap:8px}
+ .bl-mid{grid-column:1/-1;order:3}.bl-actions{grid-column:1/-1;order:4;justify-content:flex-start}
+ .head-btns .cloud-btn{padding:5px 9px}
+}
+.want-more{margin-top:12px}
+.rank-more{margin:12px 0 0}
+/* series view */
+.series-head .series-dlg-cover{width:120px}
+.series-head .series-progress{max-width:420px;margin-top:12px}
+.series-books{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.series-books button:not(.btn),.sb-want{width:100%;display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border:1px solid transparent;border-radius:6px;background:var(--panel);color:inherit;text-align:left}
+.series-books button:not(.btn):hover{border-color:var(--line)}
+.series-books b{font:1.15rem var(--serif)}
+.sb-no{color:var(--muted);font-size:.85rem;text-align:right}
+.series-title{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.series-title:hover{color:var(--gold)}
+.link-btn{background:none;border:0;padding:0;color:var(--gold);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.search-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}.search-actions .btn{margin:0}
+.want-on{color:var(--green);font-size:.82rem;text-align:center}
+@media (max-width:600px){.series-head .series-dlg-cover{width:84px}.series-books button:not(.btn),.sb-want{grid-template-columns:40px 30px minmax(0,1fr) auto;gap:8px}}
+
+/* ---- year in review, series, spin, expectations, quotes, rereads, moods ---- */
+.tag.reread{left:7px;right:auto;bottom:auto;top:7px;background:#18150fe8;color:var(--gold);border:1px solid #edb87988;text-transform:none;letter-spacing:0}
+.cover .score~.tag.reread{top:7px}
+.tag-row{display:flex;flex-wrap:wrap;gap:6px;margin:14px 0 4px}
+.tag-chip{border:1px solid #b7c8a455;background:#2c3226;color:var(--green);border-radius:20px;padding:2px 10px;font-size:.8rem}.tag-chip:hover{border-color:var(--green);color:var(--text)}
+.tag-suggest{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:-6px}
+.tag-inline{display:inline-block;background:var(--green);color:#1a2012;border-radius:3px;padding:0 6px;font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-right:4px}
+/* detail extras */
+.detail-extra{margin-top:26px;border-top:1px solid var(--line);padding-top:16px}.detail-extra h3{font-size:1.2rem;margin:0 0 10px}
+.reads{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.reads li{display:flex;align-items:center;gap:12px;padding:7px 10px;background:#1d201b;border-radius:6px}.reads li span{flex:1}.reads b{font:1.05rem var(--serif);font-weight:400}
+.reread-form{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0}
+.detail-quotes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.detail-quotes li{position:relative;padding:10px 40px 10px 14px;border-left:3px solid var(--gold);background:#1d201b;border-radius:0 6px 6px 0}.detail-quotes blockquote{margin:0;font:1.05rem/1.5 var(--serif);font-style:italic}.detail-quotes .icon{position:absolute;top:6px;right:6px}
+.quote-form{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:start}.quote-form textarea,.quote-form input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;resize:vertical}.quote-form textarea:focus,.quote-form input:focus{border-color:var(--gold);outline:none}
+.diff{display:inline-block;min-width:3.2em;text-align:center;border-radius:4px;padding:1px 6px;font-size:.8rem;font-weight:650}.diff.up{background:#2c3226;color:#c8d4b4}.diff.down{background:#3a2622;color:#f0b7b0}.diff.flat{background:#2a2b27;color:var(--muted)}
+/* profile extras */
+.split.extras{margin-top:30px}
+.continue-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px}
+.continue-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.continue-card:hover{border-color:var(--gold)}.continue-card .row-cover{width:44px}.continue-card strong{display:block;font:1.05rem/1.2 var(--serif);font-weight:400}.continue-card small{display:block;color:var(--muted);font-size:.82rem;margin:2px 0 6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.otd h2,.quote-card h2{margin-top:0}.otd-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:center;padding:6px 0;width:100%}.otd-row .row-cover{width:34px}.otd-row strong{display:block;font-weight:500}.otd-row small{color:var(--muted);font-size:.8rem}.otd-row:hover strong{color:var(--gold)}
+.quote-card blockquote{margin:0 0 10px;font:1.25rem/1.45 var(--serif);font-style:italic}.quote-src{background:none;border:0;padding:0;color:var(--muted);font-size:.9rem;display:block;margin-bottom:8px;text-align:left}.quote-src:hover{color:var(--gold)}
+/* series */
+.series-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,400px),1fr));gap:16px;margin-bottom:18px}
+.series-card{display:grid;grid-template-columns:92px minmax(0,1fr);gap:18px;padding:16px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.series-card.complete{border-color:#edb87955}
+.series-cover{all:unset;cursor:pointer;display:block;align-self:start}.series-img{width:92px}.series-cover:hover .lcover{outline:2px solid var(--gold)}
+.series-body h3{margin:0;font-size:1.3rem}.series-body>small{display:block;margin-bottom:10px}
+.series-progress{display:flex;align-items:center;gap:10px;font-size:.85rem;color:var(--muted)}.series-progress .bar{flex:1;height:8px;background:#30352c;border-radius:4px;overflow:hidden}.series-progress .bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--gold))}
+.series-rate{display:grid;grid-template-columns:auto auto auto minmax(60px,1fr);gap:8px;align-items:center;margin:10px 0}.series-rate b{font:1.5rem/1 var(--serif);font-weight:400}.series-rate small{color:var(--muted);font-size:.75rem}
+.spark{width:100%;height:38px}
+.trend{font-size:.78rem;border-radius:4px;padding:2px 7px;white-space:nowrap}.trend.up{background:#2c3226;color:#c8d4b4}.trend.down{background:#3a2622;color:#f0b7b0}.trend.flat{background:#2a2b27;color:var(--muted)}
+.series-next{margin:4px 0 8px;font-size:.92rem}
+.series-edit{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:8px;margin-top:8px}.series-edit label{display:grid;gap:3px;font-size:.78rem;color:var(--muted)}.series-edit input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:7px 9px}.series-edit .actions{grid-column:1/-1;display:flex;gap:8px}
+/* spin */
+.spin{margin-top:30px;border:1px solid #edb87955;border-radius:10px;padding:18px 20px;background:linear-gradient(160deg,#25271f,var(--panel) 70%)}
+.spin-head{display:flex;justify-content:space-between;gap:14px;flex-wrap:wrap;align-items:flex-start}.spin-head h2{margin:0}.spin-head p{margin:4px 0 0}
+.spin-card{display:grid;grid-template-columns:86px minmax(0,1fr);gap:18px;align-items:center;min-height:132px;margin:12px 0;padding:12px;border-radius:8px;background:#1a1c17}
+.spin-card>p{grid-column:1/-1;margin:0}.spin-card h3{margin:2px 0 4px;font-size:1.5rem}.spin-card p{margin:4px 0}.spin-cover{width:86px}
+.spin-card.spinning{grid-template-columns:1fr;text-align:center}.spin-flick h3{font-size:1.4rem;color:var(--muted);margin:0}
+.spin-btn{min-width:130px}
+/* expectations */
+.exp-summary{margin:0 0 12px}.exp-summary strong{font:1.5rem var(--serif);font-weight:400;color:var(--gold)}
+.exp-list{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.exp-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;width:100%;padding:7px 10px;border-radius:6px;background:#1d201b}button.exp-row{cursor:pointer}button.exp-row:hover{outline:1px solid var(--gold)}
+.exp-name{min-width:0}.exp-name strong{display:block;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.exp-name small{color:var(--muted);font-size:.78rem}.exp-vals{font-size:.85rem;color:var(--muted);white-space:nowrap}.exp-vals b{font:1.05rem var(--serif);font-weight:400}
+.exp-panel details{margin-top:8px}.exp-panel summary{cursor:pointer;color:var(--muted)}.exp-authors{margin:12px 0 0}
+.reread-row{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.reread-row:last-child{border:0}.reread-link{all:unset;cursor:pointer;display:grid}.reread-link small{color:var(--muted);font-size:.78rem}button.reread-link:hover strong{color:var(--gold)}
+/* year in review */
+.yir-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;margin-bottom:6px}.yir-hero h1{font-size:clamp(2.4rem,6vw,4rem);margin:.1em 0 .15em}.yir-lede{font-size:1.1rem;max-width:62ch;margin:0}.yir-lede strong{color:var(--gold);font-weight:500}
+.yir-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:18px;margin:26px 0}
+.yir-feature{all:unset;box-sizing:border-box;cursor:pointer;display:grid;grid-template-columns:120px minmax(0,1fr);gap:20px;align-items:center;padding:18px;border:1px solid var(--line);border-radius:10px;background:linear-gradient(160deg,#25271f,var(--panel) 65%)}
+.yir-feature:first-child{border-color:#edb87977}.yir-feature:hover{border-color:var(--gold)}.yir-cover{width:120px}
+.yir-feature strong{display:block;font:1.6rem/1.15 var(--serif);font-weight:400;margin:4px 0}.yir-feature small{display:block;color:var(--muted)}.yir-score{display:block;font:2.2rem/1.1 var(--serif);margin-top:8px}.yir-score em{font-style:normal;font-size:.9rem;color:var(--muted)}
+.yir-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}.yir-stat strong{display:block;font:1.45rem/1.2 var(--serif);font-weight:400;margin:6px 0 2px}
+.yir-months{display:grid;grid-template-columns:repeat(12,minmax(64px,1fr));gap:6px;min-width:780px}
+.yir-month{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px;min-height:96px}.yir-month.empty{opacity:.45}.yir-month>span{display:block;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:5px}
+.yir-month>div{display:grid;grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:4px}.yir-month button{all:unset;cursor:pointer;display:block}.tl-cover{width:100%;border-radius:2px;box-shadow:none}.yir-month button:hover .tl-cover{outline:2px solid var(--gold)}
+.cal{display:grid;gap:4px;min-width:760px}.cal-months{display:grid;grid-template-columns:repeat(53,1fr);font-size:.7rem;color:var(--muted)}
+.cal-grid{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;grid-auto-columns:1fr;gap:3px}
+.cal-day,.cal-pad{display:block;aspect-ratio:1;border-radius:2px}.cal-day{background:#24271f}.cal-day.l1{background:#5d6b49}.cal-day.l2{background:#93a46f}.cal-day.l3{background:#c9d79d}.cal-day.fin{outline:1.5px solid var(--gold);outline-offset:-1.5px}
+.cal-legend{display:flex;gap:4px;align-items:center;margin-top:10px}.cal-legend .cal-day{width:12px;height:12px}
+/* quotes view */
+.quote-hero{margin:0 0 24px;padding:26px 30px;border-radius:10px;background:linear-gradient(160deg,#25271f,var(--panel) 70%);border:1px solid var(--line)}
+.quote-hero blockquote{margin:0 0 12px;font:clamp(1.3rem,2.6vw,1.8rem)/1.4 var(--serif);font-style:italic}
+.quote-search{width:100%;max-width:360px;margin-bottom:16px;background:var(--panel);border:1px solid var(--line);color:var(--text);padding:9px 12px;border-radius:4px}
+.quote-groups{display:grid;gap:16px}.quote-group{display:grid;grid-template-columns:minmax(0,240px) minmax(0,1fr);gap:18px;padding:14px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.quote-book{all:unset;box-sizing:border-box;display:grid;grid-template-columns:40px 1fr;gap:12px;align-items:start}button.quote-book{cursor:pointer}.quote-book .row-cover{width:40px}.quote-book small{display:block;color:var(--muted)}
+.quote-group ul{list-style:none;margin:0;padding:0;display:grid;gap:10px}.quote-group li p{margin:0;font:1.05rem/1.5 var(--serif);font-style:italic;border-left:3px solid var(--gold);padding-left:12px}
+@media(max-width:700px){.quote-group{grid-template-columns:1fr}.yir-feature{grid-template-columns:86px minmax(0,1fr);gap:14px}.yir-cover{width:86px}.series-card{grid-template-columns:70px minmax(0,1fr);gap:12px}.series-img{width:70px}.spin-card{grid-template-columns:64px minmax(0,1fr)}.spin-cover{width:64px}.reread-form{grid-template-columns:1fr 1fr}.quote-form{grid-template-columns:1fr 70px}.quote-form .btn{grid-column:1/-1}.series-rate{grid-template-columns:auto auto auto}.series-rate .spark{grid-column:1/-1}}
+.scroll{overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}.cal-panel,.yir-months{min-width:0}main section,main .panel{min-width:0}
+.cal-day{background:#24271f}.cal-day.on{background:#3d4532}.cal-day.st{background:#93a46f}.cal-day.fin{background:var(--gold);outline:none}
+.cal-legend{gap:6px;flex-wrap:wrap}.cal-legend .cal-day{margin-left:8px}.cal-legend .cal-day:first-child{margin-left:0}
+/* want to read + cover fallback */
+.cover img,.lcover img{z-index:1}
+.want{margin-top:30px}.want .section-title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.want h2 .small{font-family:system-ui,sans-serif;margin-left:6px}
+.want-search{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:8px 11px;border-radius:4px;min-width:200px}
+.want-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:12px}
+.want-card{display:grid;grid-template-columns:58px minmax(0,1fr);gap:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.want-cover{width:58px}.want-card strong{display:block;font:1.05rem/1.25 var(--serif);font-weight:400}.want-card small{display:block;color:var(--muted);font-size:.8rem;margin:3px 0 8px}
+.want-actions{display:flex;gap:6px;flex-wrap:wrap}.want-actions .btn{margin:0}
+.facts{margin:10px 0 0}
+/* header buttons, backup dialog */
+.head-btns{display:flex;gap:6px;align-items:center}
+.backup-dialog{width:min(880px,calc(100% - 28px))}
+.backup-dialog h2:first-child{margin-top:0}
+.backup-dialog .metrics{margin-top:14px}
+/* rankings inside statistics */
+.stats-lists .seg{margin-bottom:6px}
+/* series backlog */
+.backlog .sheet-body>p{margin:0 0 6px}
+.bl-h{font:600 .78rem/1 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:22px 0 10px}
+.bl-h span,.bl-more summary span{color:var(--gold);margin-left:6px}
+.bl-row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(160px,1fr) 64px auto;gap:16px;align-items:center;padding:8px 14px;border:1px solid transparent;border-radius:6px;background:var(--panel)}
+.bl-row:hover{border-color:var(--line)}
+.bl-mid{display:flex;flex-direction:column;gap:5px;min-width:0}
+.bl-next{color:var(--text);font-size:.8rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bl-actions{display:flex;gap:4px;justify-content:flex-end;flex-wrap:wrap}.bl-actions .btn{margin:0}
+.bl-edit{grid-column:1/-1}
+.bl-more{margin-top:18px}.bl-more summary{cursor:pointer;font:600 .78rem/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 0}
+.bl-more[open] summary{margin-bottom:10px}
+.bl-hidden{list-style:none;padding:0;margin:0;display:grid;gap:6px}.bl-hidden li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:6px 14px;background:var(--panel);border-radius:6px}
+@media (max-width:760px){
+ .bl-row{grid-template-columns:minmax(0,1fr) 54px;row-gap:8px}
+ .bl-mid{grid-column:1/-1;order:3}.bl-actions{grid-column:1/-1;order:4;justify-content:flex-start}
+ .head-btns .cloud-btn{padding:5px 9px}
+}
+.want-more{margin-top:12px}
+.rank-more{margin:12px 0 0}
+/* series view */
+.series-head .series-dlg-cover{width:120px}
+.series-head .series-progress{max-width:420px;margin-top:12px}
+.series-books{list-style:none;padding:0;margin:0;display:grid;gap:6px}
+.series-books button:not(.btn),.sb-want{width:100%;display:grid;grid-template-columns:44px 40px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px;border:1px solid transparent;border-radius:6px;background:var(--panel);color:inherit;text-align:left}
+.series-books button:not(.btn):hover{border-color:var(--line)}
+.series-books b{font:1.15rem var(--serif)}
+.sb-no{color:var(--muted);font-size:.85rem;text-align:right}
+.series-title{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:left;cursor:pointer}.series-title:hover{color:var(--gold)}
+.link-btn{background:none;border:0;padding:0;color:var(--gold);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.search-actions{display:flex;flex-direction:column;gap:6px;align-items:stretch}.search-actions .btn{margin:0}
+.want-on{color:var(--green);font-size:.82rem;text-align:center}
+@media (max-width:600px){.series-head .series-dlg-cover{width:84px}.series-books button:not(.btn),.sb-want{grid-template-columns:40px 30px minmax(0,1fr) auto;gap:8px}}
 </style>
 </head>
 <body>
@@ -1290,12 +1534,13 @@ function loadJournal(){
  j.favorites = Array.isArray(j.favorites) ? j.favorites : (j.favorites===undefined ? legacyFavorites() : null);
  j.seriesInfo = j.seriesInfo && typeof j.seriesInfo==="object" && !Array.isArray(j.seriesInfo) ? j.seriesInfo : {};
  j.wantRemoved = Array.isArray(j.wantRemoved) ? j.wantRemoved : [];
+ j.wantAdded = Array.isArray(j.wantAdded) ? j.wantAdded : [];
  return j;
 }
 function legacyFavorites(){ try { const f=JSON.parse(localStorage.getItem("book-diary-favorites")||"null"); return Array.isArray(f)?f:null; } catch { return null; } }
 function normalizeJournal(raw){
  const j=raw && typeof raw==="object" ? raw : {};
- for(const k of ["books","series","deleted","wantRemoved"]) if(!Array.isArray(j[k])) j[k]=[];
+ for(const k of ["books","series","deleted","wantRemoved","wantAdded"]) if(!Array.isArray(j[k])) j[k]=[];
  for(const k of ["edits","sheets","goals","authorPhotos","characterPhotos","listModes","seriesInfo"]) if(!j[k]||typeof j[k]!=="object"||Array.isArray(j[k])) j[k]={};
  if(!Array.isArray(j.favorites)) j.favorites=null;
  return j;
@@ -2303,7 +2548,7 @@ function seriesStats(){
    const ints=new Set(numbered.filter(Number.isInteger));
    let n=null;
    if(read>ownRead) n=read+1;
-   else if(ints.size){ n=Math.min(...ints)<=1?1:Math.max(...ints)+1; while(ints.has(n)) n++; }
+   else if(ints.size){ n=Math.min(...ints)<=1?1:Math.max(...ints)+1; while(ints.has(n)) n++; n+=done.filter(b=>isNaN(parseFloat(b.seriesNumber))).length; }
    else if(read) n=read+1;
    if(n&&(!total||n<=total)){
     const want=wantList().find(w=>w.series&&seriesMatch(w.series,name)&&parseFloat(w.seriesNumber)===n);
@@ -2322,8 +2567,8 @@ function seriesCard(s){
  const open=s.sj||s.books.at(-1);
  const editing=seriesEditing===s.name;
  return `<article class="series-card ${s.complete?"complete":""}">
-  ${open?`<button type="button" class="series-cover" data-id="${ids.get(open)}" aria-label="Open ${esc(s.name)}">${media({images:s.image?[s.image]:[]},s.name,"series-img")}</button>`:media({images:[]},s.name,"series-img")}
-  <div class="series-body"><h3>${esc(s.name)}</h3><small class="muted">${esc(s.authors.join(" & ")||"")}</small>
+  ${seriesBtn(s.name,media({images:s.image?[s.image]:[]},s.name,"series-img"),"series-cover")}
+  <div class="series-body"><h3>${seriesBtn(s.name,esc(s.name),"series-title")}</h3><small class="muted">${esc(s.authors.join(" & ")||"")}</small>
    <div class="series-progress"><span class="bar" aria-hidden="true"><i style="width:${s.total?pct:0}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""} read${s.complete?" · complete":""}</span></div>
    <div class="series-rate"><b style="color:${s.avg==null?"var(--muted)":ratingColor(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>avg</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
    ${s.reading.length?`<p class="series-next"><span class="tag-inline">Reading</span> ${esc(s.reading[0].title)}</p>`:s.complete?"":`<p class="series-next"><span class="muted">Up next:</span> ${s.next?esc(s.next):'<span class="muted">not set</span>'}</p>`}
@@ -2347,7 +2592,7 @@ function continueShelf(){
  if(!list.length) return "";
  return `<section>${heading("Continue a series","series","All series")}<div class="continue-grid">${list.map(s=>{
   const open=s.reading[0]||s.sj||s.books.at(-1);
-  return `<button type="button" class="continue-card" data-id="${ids.get(open)}">${media({images:s.image?[s.image]:[]},s.name,"row-cover")}<span><strong>${esc(s.name)}</strong><small>${s.reading.length?`Reading: ${esc(s.reading[0].title)}`:`Next: ${esc(s.next)}`}</small><span class="mini-progress"><span class="bar" aria-hidden="true"><i style="width:${s.total?Math.min(100,s.read/s.total*100):0}%"></i></span><span>${s.read}${s.total?"/"+s.total:""}</span></span></span></button>`;
+  return `<button type="button" class="continue-card" data-series-open="${esc(s.name)}">${media({images:s.image?[s.image]:[]},s.name,"row-cover")}<span><strong>${esc(s.name)}</strong><small>${s.reading.length?`Reading: ${esc(s.reading[0].title)}`:`Next: ${esc(s.next)}`}</small><span class="mini-progress"><span class="bar" aria-hidden="true"><i style="width:${s.total?Math.min(100,s.read/s.total*100):0}%"></i></span><span>${s.read}${s.total?"/"+s.total:""}</span></span></span></button>`;
  }).join("")}</div></section>`;
 }
 /* ----- on this day + quote of the day ----- */
@@ -2368,6 +2613,36 @@ function quoteCard(){
 }
 
 
+
+/* ----- one view for every series ----- */
+function seriesByName(name){ return seriesStats().find(s=>s.name===name)||seriesStats().find(s=>seriesMatch(s.name,name)); }
+const seriesBtn=(name,inner,cls)=>`<button type="button" class="${cls}" data-series-open="${esc(name)}" aria-label="Open the series ${esc(name)}">${inner}</button>`;
+function showSeries(name){
+ const s=seriesByName(name); if(!s) return;
+ detailBook=null;
+ const num=b=>{ const n=parseFloat(b.seriesNumber); return isNaN(n)?null:n; };
+ const books=[...s.books].sort((a,b)=>(num(a)??999)-(num(b)??999)||finishDate(a).localeCompare(finishDate(b)));
+ const wants=wantList().filter(w=>w.series&&seriesMatch(w.series,s.name)).sort((a,b)=>(parseFloat(a.seriesNumber)||999)-(parseFloat(b.seriesNumber)||999));
+ const pct=s.total?Math.min(100,s.read/s.total*100):0;
+ const status=s.complete?"Complete":s.dropped?"Dropped":s.reading.length?"Reading":s.read?"In progress":"Not started";
+ document.querySelector("#review").innerHTML=`<div class="review-head series-head">${media({images:s.image?[s.image]:[]},s.name,"series-dlg-cover")}<div><span class="eyebrow">Series · ${status}</span><h2 id="detail-title">${esc(s.name)}</h2>
+  <p class="muted">${s.authors.map(a=>`<a class="author-link" href="${authorHref(a)}">${esc(a)}</a>`).join(" & ")}</p>
+  <div class="series-progress"><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""} read</span></div>
+  <div class="series-rate"><b style="color:${s.avg==null?"var(--muted)":ratingColor(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>your average</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
+  ${!s.complete&&!s.reading.length&&s.next?`<p class="series-next"><span class="muted">Up next:</span> ${esc(s.next)}</p>`:""}
+ </div></div>
+ ${s.sj?.body?.length?`<div class="review-body">${s.sj.body.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
+ <section>${heading(`Books you’ve logged · ${books.length}`)}<ol class="series-books">${books.map(b=>`<li><button type="button" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span class="sb-no">${num(b)!=null?"#"+num(b):""}</span><span class="rank-name"><strong>${esc(b.title)}</strong><small>${esc(isReading(b)?"Reading now":finishDate(b)?date(finishDate(b)):b.dateLabel||"")}</small></span><b style="color:${ratingColor(b.rating)}">${b.rating==null?"—":fmtRating(b.rating)}</b></button></li>`).join("")}</ol></section>
+ ${wants.length?`<section>${heading("On your want-to-read list")}<ol class="series-books">${wants.map(w=>`<li><div class="sb-want">${media(w,w.title,"row-cover")}<span class="sb-no">${w.seriesNumber?"#"+esc(w.seriesNumber):""}</span><span class="rank-name"><strong>${esc(w.title)}</strong><small>${esc(w.pages?w.pages+" pages":"")}</small></span><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button></div></li>`).join("")}</ol></section>`:""}
+ ${s.sj?`<p class="small"><button type="button" class="btn small ghost" data-series-journal="${ids.get(s.sj)}">Open the series journal entry</button></p>`:""}`;
+ if(!dialog.open) dialog.showModal();
+ dialog.scrollTop=0;
+}
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-series-open]"); if(!b) return;
+ event.preventDefault(); showSeries(b.dataset.seriesOpen);
+});
+document.addEventListener("click",event=>{ const b=event.target.closest("[data-series-journal]"); if(b) showBook(all[Number(b.dataset.seriesJournal)],{journalEntry:true}); });
 /* ----- series backlog (built from the diary) ----- */
 function backlog(){
  const stats=seriesStats();
@@ -2392,7 +2667,7 @@ function backlogRow(s){
  const editing=seriesEditing===s.name&&!s.sheetOnly&&!s.planned;
  const nextLine=s.reading.length?`<span class="tag-inline">Reading</span> ${esc(s.reading[0].title)}`:s.next?`<span class="muted">Next:</span> ${esc(s.next)}`:"";
  return `<li class="bl-row">
-  ${open?`<button type="button" class="tbr-name" data-id="${ids.get(open)}">${ident}</button>`:`<span class="tbr-name">${ident}</span>`}
+  ${s.sheetOnly||s.planned?(open?`<button type="button" class="tbr-name" data-id="${ids.get(open)}">${ident}</button>`:`<span class="tbr-name">${ident}</span>`):seriesBtn(s.name,ident,"tbr-name")}
   <span class="bl-mid">${s.planned?`<span class="muted small">First up: ${esc(s.want.title)}</span>`:`<span class="mini-progress"><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""}${s.planned||s.read?" read":" books"}</span></span>`}${nextLine&&!s.planned?`<small class="bl-next">${nextLine}</small>`:""}</span>
   <span class="tbr-meta"><small>${s.avg!=null?"Your avg":"Expect"}</small><b style="color:${ratingColor(s.avg??s.expect)}">${s.avg!=null?fmtRating(s.avg):s.expect!=null?fmtRating(s.expect):"—"}</b></span>
   <span class="bl-actions">${s.planned?`<button type="button" class="btn small primary" data-want-start="${esc(s.want.id)}">Start</button>`
@@ -2412,7 +2687,8 @@ function backlogSection(){
  </div></section>`;
 }
 /* ----- want to read (from Goodreads) ----- */
-function wantList(){ const gone=new Set(journal.wantRemoved||[]); return (base.wantToRead||[]).filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
+function allWant(){ return [...(base.wantToRead||[]),...(journal.wantAdded||[])]; }
+function wantList(){ const gone=new Set(journal.wantRemoved||[]); return allWant().filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
 let wantQuery="", wantAll=false;
 function wantSection(){
  const list=wantList(); if(!list.length) return "";
@@ -2422,13 +2698,20 @@ function wantSection(){
  <div class="want-grid">${cut.map(w=>`<article class="want-card">${media(w,w.title,"want-cover")}<div><strong>${esc(w.title)}</strong><small>${esc([w.author,w.series?`${w.series}${w.seriesNumber?" #"+w.seriesNumber:""}`:"",w.pages?w.pages+" pages":""].filter(Boolean).join(" · "))}</small>
   <div class="want-actions"><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button><button type="button" class="btn small ghost" data-want-remove="${esc(w.id)}">Remove</button></div></div></article>`).join("")||'<p class="muted">No matches.</p>'}</div>${cut.length<shown.length?`<button type="button" class="btn small want-more" data-want-all>Show all ${shown.length}</button>`:""}</section>`;
 }
-function removeWant(id){ const next=structuredClone(journal); next.wantRemoved=[...new Set([...(next.wantRemoved||[]),id])]; if(saveJournal(next)){ journal=next; refreshJournal(); } }
+function onWantList(b){ return wantList().some(w=>norm(w.title)===norm(b.title)&&(!w.author||!b.author||norm(w.author)===norm(b.author))); }
+function addWant(b){
+ if(onWantList(b)) return false;
+ const next=structuredClone(journal);
+ next.wantAdded=[...(next.wantAdded||[]),{id:"w-"+Date.now().toString(36),title:b.title,author:b.author||"",kind:b.kind||"Book",series:b.series||"",seriesNumber:b.seriesNumber??null,pages:b.pages||null,published:b.published||"",isbn:b.isbn||"",images:(b.images||[]).slice(0,1),added:todayISO()}];
+ if(!saveJournal(next)) return false; journal=next; refreshJournal(); return true;
+}
+function removeWant(id){ const next=structuredClone(journal); next.wantRemoved=[...new Set([...(next.wantRemoved||[]),id])]; next.wantAdded=(next.wantAdded||[]).filter(w=>w.id!==id); if(saveJournal(next)){ journal=next; refreshJournal(); } }
 document.addEventListener("click",event=>{
  const b=event.target.closest("button"); if(!b) return;
  if(b.hasAttribute("data-want-all")){ wantAll=true; const s=document.querySelector(".want"); if(s) s.outerHTML=wantSection(); }
  if(b.dataset.wantRemove){ removeWant(b.dataset.wantRemove); refreshView(); }
  if(b.dataset.wantStart){
-  const w=(base.wantToRead||[]).find(x=>x.id===b.dataset.wantStart); if(!w) return;
+  const w=allWant().find(x=>x.id===b.dataset.wantStart); if(!w) return;
   window.pendingWantId=w.id;
   openEditor({title:w.title,author:w.author,kind:w.kind,series:w.series,status:"reading",start:todayISO(),images:w.images,tags:w.tags,pages:w.pages,published:w.published,isbn:w.isbn,seriesNumber:w.seriesNumber});
  }
@@ -2630,14 +2913,15 @@ document.addEventListener("input",event=>{
 });
 
 /* ---------- detail ---------- */
-function showBook(book){
+function showBook(book,{journalEntry=false}={}){
+ if(series.includes(book)&&!journalEntry&&seriesByName(book.title)){ showSeries(book.title); return; }
  if(detailBook?.title!==book.title) rereadFormFor=null;
  detailBook=book;
  const isSeries=series.includes(book);
  const related=entries.filter(b=>b.series===book.title);
  const range = book.start && book.end ? date(book.start)+" – "+date(book.end) : isReading(book)&&book.start ? "Started "+date(book.start) : book.dateLabel || "";
  document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button><button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
- ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.seriesNumber&&book.series?`#${esc(book.seriesNumber)} in ${esc(book.series)}`:"",book.source==="Goodreads"?"imported from Goodreads":""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
+ ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.series&&!series.includes(book)?`<button type="button" class="link-btn" data-series-open="${esc(book.series)}">${book.seriesNumber?`#${esc(book.seriesNumber)} in `:"Part of "}${esc(book.series)}</button>`:"",book.source==="Goodreads"?"imported from Goodreads":""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
  ${tagChips(book)}
  <div class="review-body">${(book.body||[]).map(p=>`<p>${esc(p)}</p>`).join("")||'<p class="muted">No written review in the journal.</p>'}</div>
  ${detailExtras(book)}
@@ -2772,7 +3056,7 @@ function updateSearch(){
  output.innerHTML=searchState.results.map((book,index)=>{
   const existing=matchingBook(book);
   return `<article class="search-item">${cover(book)}<div><h3>${esc(book.title)}</h3><small>${esc([book.author,book.published,book.source].filter(Boolean).join(" · "))}</small></div>
-  <button class="btn" type="button" data-catalog="${index}">${existing?"Edit diary entry":"Add to diary"}</button></article>`;
+  <span class="search-actions"><button class="btn" type="button" data-catalog="${index}">${existing?"Edit diary entry":"Add to diary"}</button>${existing?"":onWantList(book)?'<span class="want-on">✓ On want to read</span>':`<button class="btn ghost" type="button" data-want-add="${index}">+ Want to read</button>`}</span></article>`;
  }).join("");
 }
 
@@ -3060,6 +3344,11 @@ document.addEventListener("click",event=>{
   openEditor({status:"reading",start:[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-")});
  }
  if(button.hasAttribute("data-edit")) openEditor({},all[Number(button.dataset.edit)]);
+ if(button.hasAttribute("data-want-add")){
+  const book=searchState.results[Number(button.dataset.wantAdd)];
+  if(book&&addWant(book)){ saveNotice=`“${book.title}” is on your want-to-read list.`; }
+  updateSearch();
+ }
  if(button.hasAttribute("data-catalog")){
   const book=searchState.results[Number(button.dataset.catalog)];
   if(book) openEditor(book,matchingBook(book));
@@ -3223,16 +3512,16 @@ function docId(s){
 const bookRowId = b => b.id || docId([b.title,b.author||"",b.logged||""].join("|"));
 function journalToRows(j){
  const m={};
- m[CLOUD_PREFIX+"state"]={series:j.series,deleted:j.deleted,goals:j.goals,listModes:j.listModes,favorites:j.favorites??null,authorPhotos:j.authorPhotos,characterPhotos:j.characterPhotos,seriesInfo:j.seriesInfo||{},wantRemoved:j.wantRemoved||[]};
+ m[CLOUD_PREFIX+"state"]={series:j.series,deleted:j.deleted,goals:j.goals,listModes:j.listModes,favorites:j.favorites??null,authorPhotos:j.authorPhotos,characterPhotos:j.characterPhotos,seriesInfo:j.seriesInfo||{},wantRemoved:j.wantRemoved||[],wantAdded:j.wantAdded||[]};
  for(const [name,rows] of Object.entries(j.sheets||{})) m[CLOUD_PREFIX+"sheet:"+docId(name)]={name,rows};
  for(const b of j.books) m[CLOUD_PREFIX+"entry:"+bookRowId(b)]={book:b};
  for(const [title,changes] of Object.entries(j.edits||{})) m[CLOUD_PREFIX+"edit:"+docId(title)]={title,changes};
  return m;
 }
 function rowsToJournal(map){
- const j={books:[],series:[],edits:{},deleted:[],sheets:{},goals:{},authorPhotos:{},characterPhotos:{},listModes:{},favorites:null,seriesInfo:{},wantRemoved:[]};
+ const j={books:[],series:[],edits:{},deleted:[],sheets:{},goals:{},authorPhotos:{},characterPhotos:{},listModes:{},favorites:null,seriesInfo:{},wantRemoved:[],wantAdded:[]};
  const st=map[CLOUD_PREFIX+"state"];
- if(st) for(const k of ["series","deleted","goals","listModes","favorites","authorPhotos","characterPhotos","seriesInfo","wantRemoved"]) if(st[k]!==undefined&&st[k]!==null) j[k]=st[k];
+ if(st) for(const k of ["series","deleted","goals","listModes","favorites","authorPhotos","characterPhotos","seriesInfo","wantRemoved","wantAdded"]) if(st[k]!==undefined&&st[k]!==null) j[k]=st[k];
  for(const [k,d] of Object.entries(map)){
   if(k.startsWith(CLOUD_PREFIX+"sheet:") && d?.name) j.sheets[d.name]=d.rows;
   else if(k.startsWith(CLOUD_PREFIX+"entry:") && d?.book) j.books.push(d.book);
