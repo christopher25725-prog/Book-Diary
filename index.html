@@ -449,7 +449,7 @@ nav .nav-long{display:inline}
  #more-sheet a.active{border-color:var(--gold);color:var(--gold)}
  #more-sheet::backdrop{background:#0008}
  /* pop-ups become bottom sheets */
- dialog:not(#more-sheet)[open]{width:100%!important;max-width:none!important;margin:auto 0 0!important;max-height:92dvh;border-radius:22px 22px 0 0!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+ dialog:not(#more-sheet)[open]{overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;width:100%!important;max-width:none!important;margin:auto 0 0!important;max-height:92dvh;border-radius:22px 22px 0 0!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
  /* filter rows */
  .toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
  .toolbar>input[type=search],.toolbar>#query{grid-column:1/-1}
@@ -508,7 +508,11 @@ function saveJournal(next){
 }
 let journal = loadJournal();
 let entries, series, all, ids, ordered, rated, topRated, average, kinds, years, sheets;
-const norm = s => String(s ?? "").toLowerCase().replace(/[^\p{L}\p{N}]+/gu, "");
+const normCache=new Map();
+const norm = s => { const k=String(s ?? ""); let v=normCache.get(k); if(v===undefined){ v=k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""); if(normCache.size>50000) normCache.clear(); normCache.set(k,v); } return v; };
+/* results that only change when the diary changes are computed once per version */
+function memo(name,fn){ const c=memo.store[name]; if(c&&c.j===journal&&c.e===entries) return c.v; const v=fn(); memo.store[name]={j:journal,e:entries,v}; return v; }
+memo.store={};
 const bookKey = b => norm(b.title)+"|"+norm(b.author||"");
 const isReading = b => b.status ? b.status==="reading" : Boolean(b.start && !b.end && b.rating==null);
 function refreshJournal(){
@@ -537,7 +541,9 @@ const tabs = ["Profile", "Books", "Authors", "Series", "Diary", "Statistics", "Y
 const number = n => new Intl.NumberFormat("en").format(n);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const slug = s => s.toLowerCase().replaceAll(" ", "-");
-const date = value => new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"}).format(new Date(value));
+const monthFmt=new Intl.DateTimeFormat("en",{month:"long",year:"numeric",timeZone:"UTC"});
+const dateFmt=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"}), dateCache=new Map();
+const date = value => { let v=dateCache.get(value); if(v===undefined){ v=dateFmt.format(new Date(value)); dateCache.set(value,v); } return v; };
 const monthNames = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 const thisYear = new Date().getFullYear();
 function defaultFavorites(){ return Array.isArray(journal.favorites) ? [...journal.favorites] : Array.isArray(base.favorites) ? [...base.favorites] : topRated.filter(b=>b.rating>=9).slice(0,6).map(b=>b.title); }
@@ -597,6 +603,22 @@ function profile(){
  <section>${heading("Latest diary entries","diary","View diary")}<div class="rows">${ordered.filter(b=>!isReading(b)&&(b.end||b.logged)).slice(0,5).map(entry).join("")}</div></section>`;
 }
 const opts = (first,values) => `<option value="">${first}</option>${values.map(v=>`<option>${esc(v)}</option>`).join("")}`;
+/* long lists: draw the first part now, the rest as you scroll towards it */
+let progObserver=null;
+function stopProgressive(){ progObserver?.disconnect(); progObserver=null; document.querySelectorAll(".load-more-sentinel").forEach(e=>e.remove()); }
+function progressive(host,chunks){
+ stopProgressive();
+ const html=c=>typeof c==="function"?c():c||"";
+ host.innerHTML=html(chunks[0]); let i=1;
+ if(i>=chunks.length) return;
+ const s=document.createElement("div"); s.className="load-more-sentinel"; s.setAttribute("aria-hidden","true"); host.after(s);
+ progObserver=new IntersectionObserver(es=>{
+  if(!es.some(e=>e.isIntersecting)) return;
+  const t=document.createElement("template"); t.innerHTML=html(chunks[i++]); host.append(t.content);
+  if(i>=chunks.length) stopProgressive(); else { progObserver.unobserve(s); progObserver.observe(s); }
+ },{rootMargin:"1500px 0px"});
+ progObserver.observe(s);
+}
 const hasReview=b=>(b.body||[]).some(p=>String(p).trim());
 function collection(isDiary){
  main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
@@ -614,14 +636,24 @@ function collection(isDiary){
   if(sort?.value==="Title A–Z") list.sort((a,b)=>a.title.localeCompare(b.title));
   if(sort?.value==="Currently reading") list = list.filter(isReading);
   document.querySelector("#count").textContent = `${list.length} ${list.length===1?"entry":"entries"}`;
-  let result = grid(list);
+  const res=document.querySelector("#results");
+  if(!list.length){ stopProgressive(); res.innerHTML='<p class="muted">No matching entries.</p>'; return; }
+  if(!isDiary){
+   res.innerHTML='<div class="grid"></div>';
+   const chunks=[]; for(let i=0;i<list.length;i+=i?120:48){ const part=list.slice(i,i+(i?120:48)); chunks.push(()=>part.map(card).join("")); }
+   progressive(res.firstChild,chunks); return;
+  }
   if(isDiary){
    const keyOf = b => isReading(b) ? "reading" : (b.end||b.logged)?.slice(0,7) || (b.year ? String(b.year) : "");
    const months = list.reduce((map,b)=>{const key=keyOf(b);map.set(key,[...(map.get(key)||[]),b]);return map;},new Map());
-   const label = key => key==="reading"?"Currently reading":key.length===7?new Intl.DateTimeFormat("en",{month:"long",year:"numeric",timeZone:"UTC"}).format(new Date(key+"-01")):(key||"Undated")+(key.length===4?" · No finish date":"");
-   result = [...months].sort(([a],[b])=>a==="reading"?-1:b==="reading"?1:b.localeCompare(a)).map(([key,records])=>`<h3 class="diary-month">${label(key)}</h3><div class="rows">${records.map(entry).join("")}</div>`).join("");
+   const label = key => key==="reading"?"Currently reading":key.length===7?monthFmt.format(new Date(key+"-01")):(key||"Undated")+(key.length===4?" · No finish date":"");
+   const groups=[...months].sort(([a],[b])=>a==="reading"?-1:b==="reading"?1:b.localeCompare(a));
+   const chunks=[]; let part=[], n=0;
+   const flush=()=>{ const g=part; chunks.push(()=>g.map(([key,records])=>`<h3 class="diary-month">${label(key)}</h3><div class="rows">${records.map(entry).join("")}</div>`).join("")); part=[]; n=0; };
+   for(const grp of groups){ part.push(grp); n+=grp[1].length; if(n>=(chunks.length?100:40)) flush(); }
+   if(part.length) flush();
+   progressive(res,chunks);
   }
-  document.querySelector("#results").innerHTML = list.length?result:'<p class="muted">No matching entries.</p>';
  }
  fieldIds.forEach(id=>document.getElementById(id).addEventListener(id==="query"?"input":"change",refresh));
  refresh();
@@ -1487,7 +1519,8 @@ const quotesOf=b=>Array.isArray(b.quotes)?b.quotes:[];
 const rereadsOf=b=>Array.isArray(b.rereads)?b.rereads:[];
 const allTags=()=>[...new Set(entries.flatMap(tagsOf))].sort((a,b)=>a.localeCompare(b));
 const parseTags=s=>[...new Set(String(s||"").split(/[,;]/).map(t=>t.trim().toLowerCase().replace(/\s+/g," ")).filter(Boolean).map(t=>t.slice(0,40)))].slice(0,12);
-const fmtDay=iso=>new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",timeZone:"UTC"}).format(new Date(iso));
+const dayFmt=new Intl.DateTimeFormat("en-GB",{day:"numeric",month:"short",timeZone:"UTC"});
+const fmtDay=iso=>dayFmt.format(new Date(iso));
 function patchEntry(book,patch){
  const next=structuredClone(journal);
  const idx=book.logged?next.books.findIndex(b=>(book.id&&b.id===book.id)||(b.title===book.title&&(b.author||"")===(book.author||"")&&b.logged===book.logged)):-1;
@@ -1503,8 +1536,11 @@ function sparkline(values,w=150,h=38){
  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><polyline points="${pts.map(p=>p.map(n=>n.toFixed(1)).join(",")).join(" ")}" fill="none" stroke="var(--gold)" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>${pts.map(([x,y],i)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i===pts.length-1?3.2:2.2}" fill="${ratingColor(v[i])}"/>`).join("")}</svg>`;
 }
 /* ----- series ----- */
-function seriesMatch(a,b){ const x=norm(listAliases[aliasKey(a)]||a), y=norm(listAliases[aliasKey(b)]||b); if(!x||!y) return false; if(x===y) return true; const s=x.replace(/^the/,""), t=y.replace(/^the/,""); return s===t || (s.length>5&&t.length>5&&(s.includes(t)||t.includes(s))); }
-function seriesStats(){
+const seriesMatchCache=new Map();
+function seriesMatch(a,b){ const key=a+"\u0001"+b; let r=seriesMatchCache.get(key); if(r===undefined){ r=seriesMatchRaw(a,b); seriesMatchCache.set(key,r); } return r; }
+function seriesMatchRaw(a,b){ const x=norm(listAliases[aliasKey(a)]||a), y=norm(listAliases[aliasKey(b)]||b); if(!x||!y) return false; if(x===y) return true; const s=x.replace(/^the/,""), t=y.replace(/^the/,""); return s===t || (s.length>5&&t.length>5&&(s.includes(t)||t.includes(s))); }
+function seriesStats(){ return memo("seriesStats",seriesStatsRaw); }
+function seriesStatsRaw(){
  const names=[...new Set([...series.map(s=>s.title),...entries.map(b=>b.series).filter(Boolean)])];
  const tbrRows=(sheets["TBR Series"]||[]).slice(1).filter(r=>typeof r[0]==="string"&&r[0].trim());
  return names.map(name=>{
@@ -1699,7 +1735,8 @@ function backlogSection(){
 }
 /* ----- want to read (from Goodreads) ----- */
 function allWant(){ return [...(base.wantToRead||[]),...(journal.wantAdded||[])]; }
-function wantList(){ const gone=new Set(journal.wantRemoved||[]); return allWant().filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
+function wantList(){ return memo("wantList",wantListRaw); }
+function wantListRaw(){ const gone=new Set(journal.wantRemoved||[]); return allWant().filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
 let wantQuery="", wantAll=false;
 function wantSection(){
  const list=wantList(); if(!list.length) return "";
@@ -2001,6 +2038,7 @@ function openMoreSheet(){
 }
 document.addEventListener("click",e=>{ if(e.target.closest("[data-more-open]")) openMoreSheet(); });
 function render(){
+ stopProgressive();
  let route = decodeURIComponent(location.hash.slice(1));
  if(route==="lists"){ history.replaceState(null,"","#hall-of-fame"); route="hall-of-fame"; }
  if(route==="backup"){ history.replaceState(null,"","#profile"); route="profile"; setTimeout(()=>window.openBackup?.(),0); }
@@ -2692,7 +2730,16 @@ document.addEventListener("submit",async e=>{
 
 window.addEventListener("load",()=>Cloud.init());
 cloudBadge();
-if("serviceWorker" in navigator && location.protocol==="https:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+if("serviceWorker" in navigator && location.protocol==="https:"){
+ const hadController=!!navigator.serviceWorker.controller;
+ navigator.serviceWorker.register("sw.js").then(reg=>{
+  document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); });
+ }).catch(()=>{});
+ let reloading=false;
+ const reloadNow=()=>{ if(reloading) return; if(document.querySelector("dialog[open]")){ window.addEventListener("hashchange",reloadNow,{once:true}); document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",reloadNow,{once:true})); return; } reloading=true; location.reload(); };
+ navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(hadController) reloadNow(); });
+}
+
 </script>
 </body>
 </html>

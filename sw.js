@@ -1,5 +1,5 @@
 // Book Diary service worker: works offline, updates itself.
-const SHELL = 'bd-shell-2461d802e8';
+const SHELL = 'bd-shell-a2964e081b';
 const IMAGES = 'bd-images-v1';
 const EXTERNAL = 'bd-external-v1';
 const CORE = ['./', './index.html', './data.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
@@ -14,7 +14,7 @@ self.addEventListener('activate', e => {
 async function networkFirst(req) {
   const cache = await caches.open(SHELL);
   try {
-    const res = await fetch(req);
+    const res = await fetch(req, { cache: 'no-cache' });
     if (res.ok) cache.put(req, res.clone());
     return res;
   } catch (e) {
