@@ -452,7 +452,7 @@ nav .nav-long{display:inline}
  dialog:not(#more-sheet)[open]{width:100%!important;max-width:none!important;margin:auto 0 0!important;max-height:92dvh;border-radius:22px 22px 0 0!important;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
  /* filter rows */
  .toolbar{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px!important}
- .toolbar>input[type=search],.toolbar>#query,.toolbar .btn{grid-column:1/-1}
+ .toolbar>input[type=search],.toolbar>#query{grid-column:1/-1}
  .toolbar>*{width:100%!important;min-width:0!important;margin:0!important}
  .toolbar .sub-chips{grid-column:1/-1;display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
  .sub-chips .chip{flex:none}
@@ -597,17 +597,18 @@ function profile(){
  <section>${heading("Latest diary entries","diary","View diary")}<div class="rows">${ordered.filter(b=>!isReading(b)&&(b.end||b.logged)).slice(0,5).map(entry).join("")}</div></section>`;
 }
 const opts = (first,values) => `<option value="">${first}</option>${values.map(v=>`<option>${esc(v)}</option>`).join("")}`;
+const hasReview=b=>(b.body||[]).some(p=>String(p).trim());
 function collection(isDiary){
- main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
- const fieldIds = ["query","kind","year", ...(isDiary?[]:["sort"]), ...(document.getElementById("tag")?["tag"]:[])];
+ main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
+ const fieldIds = ["query","kind","year","review", ...(isDiary?[]:["sort"]), ...(document.getElementById("tag")?["tag"]:[])];
  const [query,kind,year,sort] = ["query","kind","year","sort"].map(id=>document.getElementById(id));
- const tag=document.getElementById("tag");
+ const tag=document.getElementById("tag"), review=document.getElementById("review");
  if(tag && pendingTag){ tag.value=pendingTag; }
  pendingTag="";
  function refresh(){
   const grouped = sort?.value==="Series journals";
   let list = (grouped?series:ordered).filter(b=>
-   (!kind.value||b.kind===kind.value) && (!year.value||String(b.year)===year.value) && (!tag?.value||tagsOf(b).includes(tag.value)) &&
+   (!kind.value||b.kind===kind.value) && (!year.value||String(b.year)===year.value) && (!tag?.value||tagsOf(b).includes(tag.value)) && (!review.value||(review.value==="yes")===hasReview(b)) &&
    norm(b.title+" "+b.series+" "+(b.author||"")).includes(norm(query.value)));
   if(sort?.value==="Highest rated") list.sort((a,b)=>(b.rating??-1)-(a.rating??-1));
   if(sort?.value==="Title A–Z") list.sort((a,b)=>a.title.localeCompare(b.title));
