@@ -412,6 +412,19 @@ button.award-winner:hover strong{color:var(--gold)}
 .tag.hold{background:color-mix(in srgb,var(--muted) 30%,var(--panel));color:var(--text)}
 .on-hold{margin-top:14px}.on-hold summary{cursor:pointer;font:600 .78rem/1.4 system-ui,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding:6px 0}
 .on-hold summary span{color:var(--gold);margin-left:6px}.on-hold[open] summary{margin-bottom:8px}
+/* edit forms for want-to-read and planned series */
+.want-card:has(.want-form){grid-column:1/-1}
+.want-form,.plan-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;margin-top:6px}
+.plan-form{grid-template-columns:repeat(3,minmax(0,1fr));padding:14px;border:1px dashed var(--line);border-radius:12px;background:var(--panel)}
+.want-form .wide,.plan-form .wide{grid-column:1/-1}
+.want-form label,.plan-form label{display:grid;gap:5px;font-size:.78rem;color:var(--muted)}
+.want-form input,.want-form select,.plan-form input{background:var(--bg);border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;font:inherit;min-width:0}
+.want-form input[type=file]{padding:6px}
+.want-form .actions,.plan-form .actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.want-form .actions .btn,.plan-form .actions .btn{margin:0}
+.want-err,.plan-err{color:var(--muted)}
+.plan-new{margin:16px 0 6px}
+.backlog .sheet-bar span{display:flex;gap:6px;flex-wrap:wrap}
+@media (max-width:600px){.plan-form{grid-template-columns:1fr 1fr}}
 
 /* ---- modern layer ---- */
 :root{font:16px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,system-ui,sans-serif;--radius:14px}
@@ -494,6 +507,7 @@ function loadJournal(){
  j.seriesInfo = j.seriesInfo && typeof j.seriesInfo==="object" && !Array.isArray(j.seriesInfo) ? j.seriesInfo : {};
  j.wantRemoved = Array.isArray(j.wantRemoved) ? j.wantRemoved : [];
  j.wantAdded = Array.isArray(j.wantAdded) ? j.wantAdded : [];
+ j.wantEdits = j.wantEdits && typeof j.wantEdits==="object" && !Array.isArray(j.wantEdits) ? j.wantEdits : {};
  return j;
 }
 function legacyFavorites(){ try { const f=JSON.parse(localStorage.getItem("book-diary-favorites")||"null"); return Array.isArray(f)?f:null; } catch { return null; } }
@@ -1724,6 +1738,38 @@ function backlog(){
  const hidden=stats.filter(s=>s.dropped||s.markedDone);
  return {active,paused,planned,hidden};
 }
+let planEditing=null;
+function planForm(s){
+ const isNew=!s;
+ return `<form class="plan-form" data-plan-form="${esc(s?.name||"")}">
+  <label class="wide">Series<input name="name" required maxlength="180" value="${esc(s?.name||"")}" placeholder="e.g. The Wheel of Time"></label>
+  <label>Books in series<input name="total" type="number" min="1" max="999" value="${esc(s?.total??"")}"></label>
+  <label>Already read<input name="read" type="number" min="0" max="999" value="${esc(s?.read||"")}" placeholder="0"></label>
+  <label>Expected rating<input name="expect" type="number" min="1" max="10" step="0.1" value="${esc(s?.expect??"")}"></label>
+  <div class="actions wide"><button class="btn small primary">${isNew?"Add to backlog":"Save"}</button><button type="button" class="btn small" data-plan-cancel>Cancel</button>${isNew?"":`<button type="button" class="btn small danger" data-plan-remove="${esc(s.name)}">Remove from backlog</button>`}<span class="plan-err small" role="alert"></span></div>
+ </form>`;
+}
+function tbrRowsCopy(){ return structuredClone(sheets["TBR Series"]||[["Series","Books","Read","Expected"]]); }
+function tbrIndex(rows,name){ return rows.findIndex((r,i)=>i>0&&typeof r[0]==="string"&&r[0].trim()===name); }
+function saveTbrRows(rows){ const next=structuredClone(journal); next.sheets={...(next.sheets||{})}; next.sheets["TBR Series"]=rows; if(!saveJournal(next)) return false; journal=next; refreshJournal(); return true; }
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-plan-edit],[data-plan-new],[data-plan-cancel],[data-plan-remove]"); if(!b) return;
+ if(b.dataset.planRemove){ const rows=tbrRowsCopy(), i=tbrIndex(rows,b.dataset.planRemove); if(i>0){ rows.splice(i,1); saveTbrRows(rows); } planEditing=null; refreshView(); return; }
+ planEditing=b.hasAttribute("data-plan-new")?"__new__":b.dataset.planEdit||null; refreshView();
+ document.querySelector(".plan-form input")?.focus();
+});
+document.addEventListener("submit",event=>{
+ const f=event.target.closest("[data-plan-form]"); if(!f) return; event.preventDefault();
+ const v=Object.fromEntries(new FormData(f)), name=v.name.trim(), err=f.querySelector(".plan-err");
+ if(!name){ err.textContent="Enter a series name."; return; }
+ const rows=tbrRowsCopy(), oldName=f.dataset.planForm, i=oldName?tbrIndex(rows,oldName):-1;
+ const key=x=>norm(String(x).replace(/^\s*(the|die|der|das)\s+/i,""));
+ const clash=rows.findIndex((r,k)=>k>0&&typeof r[0]==="string"&&key(r[0])===key(name)); if(clash>0&&clash!==i){ err.textContent="That series is already in the backlog."; return; }
+ const width=Math.max(4,rows[0]?.length||4), row=i>0?[...rows[i]]:Array(width).fill(null);
+ row[0]=name; row[1]=v.total?Number(v.total):null; row[2]=v.read?Number(v.read):0; row[3]=v.expect?Number(v.expect):null;
+ if(i>0) rows[i]=row; else rows.push(row);
+ if(saveTbrRows(rows)){ planEditing=null; refreshView(); }
+});
 function backlogRow(s){
  const pct=s.total?Math.min(100,s.read/s.total*100):0, open=s.open||s.reading[0]||s.sj||s.books?.at(-1);
  const ident=`${media({images:s.image?[s.image]:[]},s.name,"row-cover")}<span class="rank-name"><strong>${esc(s.name)}</strong><small>${esc(s.authors.join(" & "))}</small></span>`;
@@ -1734,23 +1780,25 @@ function backlogRow(s){
   <span class="bl-mid">${s.planned?`<span class="muted small">First up: ${esc(s.want.title)}</span>`:`<span class="mini-progress"><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""}${s.planned||s.read?" read":" books"}</span></span>`}${nextLine&&!s.planned?`<small class="bl-next">${nextLine}</small>`:""}</span>
   <span class="tbr-meta"><small>${s.avg!=null?"Your avg":"Expect"}</small><b style="color:${ratingColor(s.avg??s.expect)}">${s.avg!=null?fmtRating(s.avg):s.expect!=null?fmtRating(s.expect):"—"}</b></span>
   <span class="bl-actions">${s.planned?`<button type="button" class="btn small primary" data-want-start="${esc(s.want.id)}">Start</button>`
-   :s.sheetOnly?"":`<button type="button" class="btn small ghost" data-series-edit="${esc(s.name)}" title="Set the next book or how many books the series has">Edit</button><button type="button" class="btn small ghost" data-bl-mark="done" data-bl-name="${esc(s.name)}" title="You’re done with this series">Finished</button><button type="button" class="btn small ghost" data-bl-mark="dropped" data-bl-name="${esc(s.name)}" title="Not continuing">Drop</button>`}</span>
+   :s.sheetOnly?`<button type="button" class="btn small ghost" data-plan-edit="${esc(s.name)}">Edit</button>`:`<button type="button" class="btn small ghost" data-series-edit="${esc(s.name)}" title="Set the next book or how many books the series has">Edit</button><button type="button" class="btn small ghost" data-bl-mark="done" data-bl-name="${esc(s.name)}" title="You’re done with this series">Finished</button><button type="button" class="btn small ghost" data-bl-mark="dropped" data-bl-name="${esc(s.name)}" title="Not continuing">Drop</button>`}</span>
+  ${s.sheetOnly&&planEditing===s.name?`<div class="bl-edit">${planForm(s)}</div>`:""}
   ${editing?`<form class="series-edit bl-edit" data-series-form="${esc(s.name)}"><label>Next book<input name="next" maxlength="200" value="${esc(journal.seriesInfo?.[s.name]?.next??"")}" placeholder="${esc(s.next||"Title of the next book")}"></label><label>Books in series<input name="total" type="number" min="1" max="999" value="${esc(journal.seriesInfo?.[s.name]?.total??"")}" placeholder="${esc(s.total??"")}"></label><div class="actions"><button class="btn small primary">Save</button><button type="button" class="btn small" data-series-cancel>Cancel</button></div></form>`:""}
  </li>`;
 }
 function backlogSection(){
  const {active,paused,planned,hidden}=backlog();
- return `<section class="sheet backlog" data-sheet="TBR Series"><div class="sheet-bar"><h2>Series backlog</h2><span><button class="btn small" data-sheet-edit="TBR Series" title="Series you plan to start, with how many books and what you expect">✎ Planned series</button></span></div>
+ return `<section class="sheet backlog" data-sheet="TBR Series"><div class="sheet-bar"><h2>Series backlog</h2><span><button class="btn small" data-plan-new>+ Plan a series</button><button class="btn small ghost" data-sheet-edit="TBR Series" title="Edit the whole backlog table at once">✎ Edit all</button></span></div>
  <div class="sheet-body">
   <p class="muted small">Built from your diary: every series you’ve started and haven’t finished. Mark one finished or drop it to take it off the list.</p>
   <h3 class="bl-h">In progress <span>${active.length}</span></h3><ol class="tbr-list">${active.map(backlogRow).join("")||'<p class="muted">Nothing in progress.</p>'}</ol>
+  ${planEditing==="__new__"?`<div class="plan-new">${planForm(null)}</div>`:""}
   ${planned.length?`<h3 class="bl-h">Planned <span>${planned.length}</span></h3><ol class="tbr-list">${planned.map(backlogRow).join("")}</ol>`:""}
   ${paused.length?`<details class="bl-more"><summary>Paused — untouched for 3+ years <span>${paused.length}</span></summary><ol class="tbr-list">${paused.map(backlogRow).join("")}</ol></details>`:""}
   ${hidden.length?`<details class="bl-more"><summary>Finished or dropped by you <span>${hidden.length}</span></summary><ul class="bl-hidden">${hidden.map(s=>`<li><span>${esc(s.name)} <small class="muted">${s.dropped?"dropped":"finished"}</small></span><button type="button" class="btn small ghost" data-bl-mark="restore" data-bl-name="${esc(s.name)}">Put back</button></li>`).join("")}</ul></details>`:""}
  </div></section>`;
 }
 /* ----- want to read (from Goodreads) ----- */
-function allWant(){ return [...(base.wantToRead||[]),...(journal.wantAdded||[])]; }
+function allWant(){ const ed=journal.wantEdits||{}; return [...(base.wantToRead||[]).map(w=>ed[w.id]?{...w,...ed[w.id]}:w),...(journal.wantAdded||[])]; }
 function wantList(){ return memo("wantList",wantListRaw); }
 function wantListRaw(){ const gone=new Set(journal.wantRemoved||[]); return allWant().filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
 let wantQuery="", wantAll=false;
@@ -1760,8 +1808,47 @@ function wantSection(){
  const cut=wantAll||wantQuery?shown:shown.slice(0,12);
  return `<section class="want"><div class="section-title"><h2>Want to read <span class="muted small">${list.length}</span></h2><input class="want-search" type="search" placeholder="Filter" aria-label="Filter want to read" value="${esc(wantQuery)}"></div>
  <div class="want-grid">${cut.map(w=>`<article class="want-card">${media(w,w.title,"want-cover")}<div><strong>${esc(w.title)}</strong><small>${esc([w.author,w.series?`${w.series}${w.seriesNumber?" #"+w.seriesNumber:""}`:"",w.pages?w.pages+" pages":""].filter(Boolean).join(" · "))}</small>
-  <div class="want-actions"><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button><button type="button" class="btn small ghost" data-want-remove="${esc(w.id)}">Remove</button></div></div></article>`).join("")||'<p class="muted">No matches.</p>'}</div>${cut.length<shown.length?`<button type="button" class="btn small want-more" data-want-all>Show all ${shown.length}</button>`:""}</section>`;
+  ${wantEditing===w.id?wantForm(w):`<div class="want-actions"><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button><button type="button" class="btn small ghost" data-want-edit="${esc(w.id)}">Edit</button><button type="button" class="btn small ghost" data-want-remove="${esc(w.id)}">Remove</button></div>`}</div></article>`).join("")||'<p class="muted">No matches.</p>'}</div>${cut.length<shown.length?`<button type="button" class="btn small want-more" data-want-all>Show all ${shown.length}</button>`:""}</section>`;
 }
+let wantEditing=null, wantCover=null;
+function wantForm(w){
+ return `<form class="want-form" data-want-form="${esc(w.id)}">
+  <label class="wide">Title<input name="title" required maxlength="300" value="${esc(w.title)}"></label>
+  <label class="wide">Author<input name="author" maxlength="300" value="${esc(w.author||"")}"></label>
+  <label>Series<input name="series" list="want-series-names" maxlength="180" value="${esc(w.series||"")}" placeholder="Standalone"><datalist id="want-series-names">${allSeriesNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label>
+  <label>Number<input name="seriesNumber" type="number" min="0" max="9999" step="0.1" value="${esc(w.seriesNumber??"")}"></label>
+  <label>Format<select name="kind">${kinds.map(k=>`<option ${k===(w.kind||"Book")?"selected":""}>${esc(k)}</option>`).join("")}</select></label>
+  <label>Pages<input name="pages" type="number" min="1" max="99999" value="${esc(w.pages??"")}"></label>
+  <label class="wide">Cover<input type="file" name="coverFile" accept="image/*"></label>
+  <div class="actions wide"><button class="btn small primary">Save</button><button type="button" class="btn small" data-want-cancel>Cancel</button><span class="want-err small" role="alert"></span></div>
+ </form>`;
+}
+function saveWantEdit(id,patch){
+ const next=structuredClone(journal);
+ const added=(next.wantAdded||[]).findIndex(w=>w.id===id);
+ if(added>=0) next.wantAdded[added]={...next.wantAdded[added],...patch};
+ else { next.wantEdits={...(next.wantEdits||{})}; next.wantEdits[id]={...(next.wantEdits[id]||{}),...patch}; }
+ if(!saveJournal(next)) return false; journal=next; refreshJournal(); return true;
+}
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-want-edit],[data-want-cancel]"); if(!b) return;
+ wantEditing=b.dataset.wantEdit||null; wantCover=null;
+ const s=document.querySelector(".want"); if(s){ s.outerHTML=wantSection(); document.querySelector(".want-form input")?.focus(); }
+});
+document.addEventListener("change",async event=>{
+ const f=event.target.closest?.("[data-want-form]"); if(!f||event.target.name!=="coverFile") return;
+ const file=event.target.files[0]; if(!file) return;
+ try{ wantCover=await shrinkImage(file); f.querySelector(".want-err").textContent="New cover ready — press Save."; }catch{ wantCover=null; f.querySelector(".want-err").textContent="That file couldn’t be read as an image."; }
+});
+document.addEventListener("submit",event=>{
+ const f=event.target.closest("[data-want-form]"); if(!f) return; event.preventDefault();
+ const v=Object.fromEntries(new FormData(f)); const title=v.title.trim();
+ if(!title){ f.querySelector(".want-err").textContent="Enter a title."; return; }
+ const old=allWant().find(w=>w.id===f.dataset.wantForm);
+ const patch={title,author:v.author.trim(),series:canonicalSeries(v.series),seriesNumber:v.series.trim()&&v.seriesNumber!==""?Number(v.seriesNumber):null,kind:v.kind,pages:v.pages?Number(v.pages):null};
+ if(wantCover) patch.images=[wantCover,...(old?.images||[]).slice(1)];
+ if(saveWantEdit(f.dataset.wantForm,patch)){ wantEditing=null; wantCover=null; refreshView(); }
+});
 function onWantList(b){ return wantList().some(w=>norm(w.title)===norm(b.title)&&(!w.author||!b.author||norm(w.author)===norm(b.author))); }
 function addWant(b){
  if(onWantList(b)) return false;
@@ -2595,16 +2682,16 @@ function docId(s){
 const bookRowId = b => b.id || docId([b.title,b.author||"",b.logged||""].join("|"));
 function journalToRows(j){
  const m={};
- m[CLOUD_PREFIX+"state"]={series:j.series,deleted:j.deleted,goals:j.goals,listModes:j.listModes,favorites:j.favorites??null,authorPhotos:j.authorPhotos,characterPhotos:j.characterPhotos,seriesInfo:j.seriesInfo||{},wantRemoved:j.wantRemoved||[],wantAdded:j.wantAdded||[]};
+ m[CLOUD_PREFIX+"state"]={series:j.series,deleted:j.deleted,goals:j.goals,listModes:j.listModes,favorites:j.favorites??null,authorPhotos:j.authorPhotos,characterPhotos:j.characterPhotos,seriesInfo:j.seriesInfo||{},wantRemoved:j.wantRemoved||[],wantAdded:j.wantAdded||[],wantEdits:j.wantEdits||{}};
  for(const [name,rows] of Object.entries(j.sheets||{})) m[CLOUD_PREFIX+"sheet:"+docId(name)]={name,rows};
  for(const b of j.books) m[CLOUD_PREFIX+"entry:"+bookRowId(b)]={book:b};
  for(const [title,changes] of Object.entries(j.edits||{})) m[CLOUD_PREFIX+"edit:"+docId(title)]={title,changes};
  return m;
 }
 function rowsToJournal(map){
- const j={books:[],series:[],edits:{},deleted:[],sheets:{},goals:{},authorPhotos:{},characterPhotos:{},listModes:{},favorites:null,seriesInfo:{},wantRemoved:[],wantAdded:[]};
+ const j={books:[],series:[],edits:{},deleted:[],sheets:{},goals:{},authorPhotos:{},characterPhotos:{},listModes:{},favorites:null,seriesInfo:{},wantRemoved:[],wantAdded:[],wantEdits:{}};
  const st=map[CLOUD_PREFIX+"state"];
- if(st) for(const k of ["series","deleted","goals","listModes","favorites","authorPhotos","characterPhotos","seriesInfo","wantRemoved","wantAdded"]) if(st[k]!==undefined&&st[k]!==null) j[k]=st[k];
+ if(st) for(const k of ["series","deleted","goals","listModes","favorites","authorPhotos","characterPhotos","seriesInfo","wantRemoved","wantAdded","wantEdits"]) if(st[k]!==undefined&&st[k]!==null) j[k]=st[k];
  for(const [k,d] of Object.entries(map)){
   if(k.startsWith(CLOUD_PREFIX+"sheet:") && d?.name) j.sheets[d.name]=d.rows;
   else if(k.startsWith(CLOUD_PREFIX+"entry:") && d?.book) j.books.push(d.book);
