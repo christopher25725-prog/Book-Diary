@@ -1128,7 +1128,7 @@ function openPicker(key,bookTitle,label){
  const rel=relatedBooks(book).filter((b,i,arr)=>arr.findIndex(x=>x.images[0]===b.images[0])===i);
  const relImgs=new Set(rel.map(b=>b.images[0])), seenImg=new Set();
  const others=[...entries,...series].filter(b=>b.images?.length && !relImgs.has(b.images[0]) && !seenImg.has(b.images[0]) && seenImg.add(b.images[0])).sort((a,b)=>a.title.localeCompare(b.title));
- const tile=b=>`<button type="button" class="pick-tile" data-pick-cover="${esc(b.title)}" title="${esc(b.title)}"><img src="${esc(b.images[0])}" alt="" loading="lazy"><span>${esc(b.title)}</span></button>`;
+ const tile=b=>`<button type="button" class="pick-tile" data-pick-cover="${esc(b.title)}" title="${esc(b.title)}"><img src="${esc(b.images[0])}" alt="" loading="lazy" onerror="this.closest('.pick-tile')?.remove()"><span>${esc(b.title)}</span></button>`;
  const dlg=pickerDialog();
  dlg.querySelector("#picker-content").innerHTML=`<h2>Picture for ${esc(label)}</h2>
   <div class="pick-actions"><label class="btn primary file-btn">Upload your own…<input type="file" accept="image/*" data-pick-upload hidden></label>${journal.characterPhotos[key]?'<button type="button" class="btn" data-pick-reset>Use automatic picture</button>':""}<span class="pick-error muted small" role="alert"></span></div>
@@ -1161,11 +1161,12 @@ document.addEventListener("input",event=>{
 });
 const charKey=(c)=>norm(c.name)+"|"+norm(c.book);
 function charPhoto(c){ return resolvePic(journal.characterPhotos?.[charKey(c)] || base.characterPhotos?.[charKey(c)] || ""); }
+function picFail(img){ const fb=img.dataset.fb; if(fb){ img.dataset.fb=""; img.src=fb; } else img.remove(); }
 function characterCard(c,worst,fallback){
- const book=findBook(c.book), photo=charPhoto(c), img=photo||fallback||book?.images?.[0]||"";
+ const book=findBook(c.book), photo=charPhoto(c), auto=fallback||book?.images?.[0]||"", img=photo||auto;
  const key=charKey(c);
  return `<article class="char-card ${worst?"worst":""} ${photo?"has-photo":""}">
-  <div class="char-portrait">${img?`<img src="${esc(img)}" alt="" loading="lazy">`:`<span class="char-initials">${esc(initials(c.name))}</span>`}
+  <div class="char-portrait"><span class="char-initials">${esc(initials(c.name))}</span>${img?`<img src="${esc(img)}" alt="" loading="lazy" data-fb="${esc(auto!==img?auto:"")}" onerror="picFail(this)">`:""}
    <span class="char-rank">${c.place??""}</span><span class="char-score" style="--c:${ratingColor(c.rating)}">${fmtRating(c.rating)}</span>
    <div class="char-tools"><button type="button" class="char-tool" data-pick-char="${esc(key)}" data-pick-book="${esc(book?.title||"")}" data-pick-label="${esc(c.name)}">Change picture</button>${photo?`<button type="button" class="char-tool" data-char-reset="${esc(key)}" title="Use automatic picture">Reset</button>`:""}</div>
   </div>
@@ -2526,7 +2527,7 @@ document.addEventListener("click",event=>{
 });
 document.addEventListener("error",event=>{
  const img=event.target;
- if(img instanceof HTMLImageElement && img.src.startsWith("https://covers.openlibrary.org/") && !img.closest(".hero-art")) img.remove();
+ if(img instanceof HTMLImageElement && img.src.startsWith("https://covers.openlibrary.org/") && !img.closest(".hero-art,.char-portrait,.award-card,.pick-tile")) img.remove();
 },true);
 logDialog.addEventListener("click",event=>{if(event.target===logDialog)logDialog.close();});
 window.addEventListener("hashchange",()=>{if(logDialog.open)logDialog.close();});
