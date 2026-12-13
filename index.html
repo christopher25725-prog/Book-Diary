@@ -425,6 +425,9 @@ button.award-winner:hover strong{color:var(--gold)}
 .plan-new{margin:16px 0 6px}
 .backlog .sheet-bar span{display:flex;gap:6px;flex-wrap:wrap}
 @media (max-width:600px){.plan-form{grid-template-columns:1fr 1fr}}
+.want-head-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.want-head-tools .btn{margin:0}
+.want-new{grid-template-columns:1fr;margin-bottom:12px;border-style:dashed}
+@media (max-width:600px){.want-head-tools{width:100%}.want-head-tools .want-search{flex:1;min-width:0}}
 
 /* ---- modern layer ---- */
 :root{font:16px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,system-ui,sans-serif;--radius:14px}
@@ -1804,12 +1807,13 @@ function wantList(){ return memo("wantList",wantListRaw); }
 function wantListRaw(){ const gone=new Set(journal.wantRemoved||[]); return allWant().filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
 let wantQuery="", wantAll=false;
 function wantSection(){
- const list=wantList(); if(!list.length) return "";
+ const list=[...wantList()].sort((a,b)=>String(b.added||"").localeCompare(String(a.added||"")));
  const shown=list.filter(w=>!wantQuery||norm(w.title+" "+w.author+" "+(w.series||"")).includes(norm(wantQuery)));
  const cut=wantAll||wantQuery?shown:shown.slice(0,12);
- return `<section class="want"><div class="section-title"><h2>Want to read <span class="muted small">${list.length}</span></h2><input class="want-search" type="search" placeholder="Filter" aria-label="Filter want to read" value="${esc(wantQuery)}"></div>
+ return `<section class="want"><div class="section-title"><h2>Want to read <span class="muted small">${list.length}</span></h2><span class="want-head-tools">${list.length?`<input class="want-search" type="search" placeholder="Filter" aria-label="Filter want to read" value="${esc(wantQuery)}">`:""}<button type="button" class="btn small primary" data-want-edit="__new__">+ Add a book</button></span></div>
+ ${wantEditing==="__new__"?`<article class="want-card want-new"><div><strong>Add a book to your list</strong><small>Fill in what you know — only the title is needed. To look it up online instead, use <a href="#book-search">Book Search</a>.</small>${wantForm({id:"__new__",title:"",author:"",kind:"Book"})}</div></article>`:""}
  <div class="want-grid">${cut.map(w=>`<article class="want-card">${media(w,w.title,"want-cover")}<div><strong>${esc(w.title)}</strong><small>${esc([w.author,w.series?`${w.series}${w.seriesNumber?" #"+w.seriesNumber:""}`:"",w.pages?w.pages+" pages":""].filter(Boolean).join(" · "))}</small>
-  ${wantEditing===w.id?wantForm(w):`<div class="want-actions"><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button><button type="button" class="btn small ghost" data-want-edit="${esc(w.id)}">Edit</button><button type="button" class="btn small ghost" data-want-remove="${esc(w.id)}">Remove</button></div>`}</div></article>`).join("")||'<p class="muted">No matches.</p>'}</div>${cut.length<shown.length?`<button type="button" class="btn small want-more" data-want-all>Show all ${shown.length}</button>`:""}</section>`;
+  ${wantEditing===w.id?wantForm(w):`<div class="want-actions"><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button><button type="button" class="btn small ghost" data-want-edit="${esc(w.id)}">Edit</button><button type="button" class="btn small ghost" data-want-remove="${esc(w.id)}">Remove</button></div>`}</div></article>`).join("")||(list.length?'<p class="muted">No matches.</p>':'<p class="muted">Nothing here yet. Add books you got or want to read with “+ Add a book”.</p>')}</div>${cut.length<shown.length?`<button type="button" class="btn small want-more" data-want-all>Show all ${shown.length}</button>`:""}</section>`;
 }
 let wantEditing=null, wantCover=null;
 function wantForm(w){
@@ -1845,6 +1849,12 @@ document.addEventListener("submit",event=>{
  const f=event.target.closest("[data-want-form]"); if(!f) return; event.preventDefault();
  const v=Object.fromEntries(new FormData(f)); const title=v.title.trim();
  if(!title){ f.querySelector(".want-err").textContent="Enter a title."; return; }
+ if(f.dataset.wantForm==="__new__"){
+  const book={title,author:v.author.trim(),series:canonicalSeries(v.series),seriesNumber:v.series.trim()&&v.seriesNumber!==""?Number(v.seriesNumber):null,kind:v.kind,pages:v.pages?Number(v.pages):null,images:wantCover?[wantCover]:[]};
+  if(entries.some(b=>norm(b.title)===norm(title)&&(!b.author||!book.author||norm(b.author)===norm(book.author)))){ f.querySelector(".want-err").textContent="That book is already in your diary."; return; }
+  if(!addWant(book)){ f.querySelector(".want-err").textContent=onWantList(book)?"That book is already on your list.":"Couldn’t save — browser storage is full."; return; }
+  wantEditing=null; wantCover=null; wantQuery=""; refreshView(); return;
+ }
  const old=allWant().find(w=>w.id===f.dataset.wantForm);
  const patch={title,author:v.author.trim(),series:canonicalSeries(v.series),seriesNumber:v.series.trim()&&v.seriesNumber!==""?Number(v.seriesNumber):null,kind:v.kind,pages:v.pages?Number(v.pages):null};
  if(wantCover) patch.images=[wantCover,...(old?.images||[]).slice(1)];
