@@ -2428,7 +2428,7 @@ function openEditor(candidate={},existing){
  <label class="wide">Title<input name="title" required maxlength="300" value="${esc(book.title)}" ${existing?"readonly":""}></label>
  <label>Author<input name="author" maxlength="300" value="${esc(book.author||candidate.author)}"></label>
  <label>Format<select name="kind">${kinds.map(k=>`<option ${k===(book.kind||"Book")?"selected":""}>${esc(k)}</option>`).join("")}</select></label>
- <label>Status<select name="status"><option value="finished" ${isDone(book)?"selected":""}>Finished</option><option value="reading" ${isReading(book)?"selected":""}>Currently reading</option><option value="onhold" ${isOnHold(book)?"selected":""}>On hold</option></select></label>
+ <label>Status<select name="status"><option value="finished" ${isDone(book)?"selected":""}>Finished</option><option value="reading" ${isReading(book)?"selected":""}>Currently reading</option><option value="onhold" ${isOnHold(book)?"selected":""}>On hold</option>${existing?"":'<option value="toread">To read</option>'}</select></label>
  <label>Started<input type="date" name="start" value="${esc(book.start)}"></label>
  <label>Finished<input type="date" name="end" value="${esc(book.end)}" ${isDone(book)?"":"disabled"}></label>
  <label>Rating out of 10<input type="number" min="1" max="10" step="0.1" name="rating" value="${esc(book.rating)}" placeholder="Unrated"></label>
@@ -2440,13 +2440,18 @@ function openEditor(candidate={},existing){
  ${allTags().length?`<div class="wide tag-suggest"><small class="muted">Your tags:</small> ${allTags().map(t=>`<button type="button" class="tag-chip" data-tag-add="${esc(t)}">${esc(t)}</button>`).join("")}</div>`:""}
  <label class="wide">Review<textarea name="review">${esc(book.body?.join("\n\n"))}</textarea></label>
  <div class="actions wide"><button class="btn primary" type="submit">${existing?"Save changes":"Add to diary"}</button><span id="log-error" role="alert"></span></div>
+ <p class="wide muted small toread-note" hidden>“To read” puts the book on your want-to-read list on the To Read page, not in the diary. Dates, rating and review stay empty until you start it.</p>
  </form>`;
  const form=document.querySelector("#book-editor");
  let newCover=null;
  form.elements.status.addEventListener("change",()=>{
-  const reading=form.elements.status.value!=="finished";
+  const status=form.elements.status.value, reading=status!=="finished", toread=status==="toread";
   form.elements.end.disabled=reading;
   if(reading) form.elements.end.value="";
+  for(const n of ["start","rating","review","expectation"]) if(form.elements[n]) form.elements[n].disabled=toread;
+  form.querySelector(".toread-note").hidden=!toread;
+  form.querySelector("button[type=submit]").textContent=toread?"Add to To Read":"Add to diary";
+  const h=document.querySelector("#log-title"); if(h&&!existing) h.textContent=toread?"Add to To Read":"Add to diary";
  });
  form.elements.coverFile.addEventListener("change",async()=>{
   const file=form.elements.coverFile.files[0];
@@ -2467,6 +2472,18 @@ function openEditor(candidate={},existing){
   if(!title) {error.textContent="Enter a title.";return;}
   if(values.start && values.end && values.start>values.end){error.textContent="Finish date must be on or after the start date.";return;}
   if(!existing && matchingBook({...candidate,title,author:values.author.trim()})){error.textContent="This book already has a diary entry. Open it from Books to edit it.";return;}
+  if(!existing && values.status==="toread"){
+   const group=canonicalSeries(values.series);
+   const current=book.images?.length?book.images:candidate.images||[];
+   const want={title,author:values.author.trim(),kind:values.kind,series:group,seriesNumber:group&&values.seriesNumber!==""?Number(values.seriesNumber):null,
+    pages:book.pages||candidate.pages||null,published:book.published||"",isbn:book.isbn||candidate.isbn||"",images:newCover?[newCover]:current.slice(0,1)};
+   if(onWantList(want)){ error.textContent="That book is already on your want-to-read list."; return; }
+   if(!addWant(want)){ error.textContent="Couldn’t save — browser storage is full."; return; }
+   document.querySelector("#log-book").close();
+   saveNotice=`“${title}” is on your To Read list.`;
+   refreshView();
+   return;
+  }
   const next=structuredClone(journal);
   const group=canonicalSeries(values.series);
   const timestamp=new Date();
