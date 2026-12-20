@@ -519,7 +519,7 @@ function loadJournal(){
  j.wantRemoved = Array.isArray(j.wantRemoved) ? j.wantRemoved : [];
  j.wantAdded = Array.isArray(j.wantAdded) ? j.wantAdded : [];
  j.wantEdits = j.wantEdits && typeof j.wantEdits==="object" && !Array.isArray(j.wantEdits) ? j.wantEdits : {};
- return j;
+ return migrateRenamedTitles(j);
 }
 function legacyFavorites(){ try { const f=JSON.parse(localStorage.getItem("book-diary-favorites")||"null"); return Array.isArray(f)?f:null; } catch { return null; } }
 function normalizeJournal(raw){
@@ -527,6 +527,21 @@ function normalizeJournal(raw){
  for(const k of ["books","series","deleted","wantRemoved","wantAdded"]) if(!Array.isArray(j[k])) j[k]=[];
  for(const k of ["edits","sheets","goals","authorPhotos","characterPhotos","listModes","seriesInfo"]) if(!j[k]||typeof j[k]!=="object"||Array.isArray(j[k])) j[k]={};
  if(!Array.isArray(j.favorites)) j.favorites=null;
+ migrateRenamedTitles(j);
+ return j;
+}
+/* titles cleaned up in the data (e.g. "Philebos (German Edition)" -> "Philebos"): move your own changes along */
+function migrateRenamedTitles(j){
+ const map=(typeof base!=="undefined"&&base?.renamed)||window.BOOK_DIARY?.renamed||{};
+ const olds=Object.keys(map); if(!olds.length) return j;
+ const fix=v=>{
+  if(typeof v==="string"){ if(map[v]) return map[v]; if(v.startsWith("cover:")&&map[v.slice(6)]) return "cover:"+map[v.slice(6)]; return v; }
+  if(Array.isArray(v)) return v.map(fix);
+  if(v&&typeof v==="object"){ const o={}; for(const [k,x] of Object.entries(v)) o[map[k]&&!(map[k] in v)?map[k]:k]=fix(x); return o; }
+  return v;
+ };
+ for(const k of ["edits","deleted","favorites","characterPhotos","sheets","seriesInfo","wantRemoved"]) if(j[k]!=null) j[k]=fix(j[k]);
+ for(const b of j.books||[]) if(map[b.title]) b.title=map[b.title];
  return j;
 }
 function saveJournal(next){
