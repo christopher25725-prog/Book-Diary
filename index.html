@@ -428,6 +428,14 @@ button.award-winner:hover strong{color:var(--gold)}
 .want-head-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.want-head-tools .btn{margin:0}
 .want-new{grid-template-columns:1fr;margin-bottom:12px;border-style:dashed}
 @media (max-width:600px){.want-head-tools{width:100%}.want-head-tools .want-search{flex:1;min-width:0}}
+/* dropped + progress */
+.tag.dropped{background:color-mix(in srgb,#f28b82 22%,var(--panel));color:var(--text)}
+.progress-line{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:12px 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);font-size:.9rem}
+.progress-line b{color:var(--gold);font-weight:600}
+.progress-btns{display:flex;gap:6px}.progress-btns .btn{margin:0}
+.progress-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;border:1px solid var(--line);border-radius:10px;padding:10px 12px 12px;margin:0}
+.progress-fields legend{padding:0 6px;color:var(--muted);font-size:.8rem}
+@media (max-width:600px){.progress-fields{grid-template-columns:1fr 1fr}}
 
 /* ---- modern layer ---- */
 :root{font:16px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,system-ui,sans-serif;--radius:14px}
@@ -537,7 +545,14 @@ memo.store={};
 const bookKey = b => norm(b.title)+"|"+norm(b.author||"");
 const isReading = b => b.status ? b.status==="reading" : Boolean(b.start && !b.end && b.rating==null);
 const isOnHold = b => b.status==="onhold";
-const isDone = b => !isReading(b) && !isOnHold(b);
+const isDropped = b => b.status==="dropped";
+const isDone = b => !isReading(b) && !isOnHold(b) && !isDropped(b);
+/* chapter / volume progress, mostly for manga */
+function progressText(b){
+ const p=b.progress; if(!p) return "";
+ const part=(n,t,unit)=>n==null&&t==null?"":t?`${n||0} of ${t} ${unit}`:`${n} ${n===1?unit.replace(/s$/,""):unit}`;
+ return [part(p.chapters,p.chaptersTotal,"chapters"),part(p.volumes,p.volumesTotal,"volumes")].filter(Boolean).join(" · ");
+}
 function refreshJournal(){
  const deleted = new Set(journal.deleted);
  const baseKeys = new Set(base.entries.map(bookKey));
@@ -574,11 +589,11 @@ let favorites = defaultFavorites();
 function saveFavorites(){ const next={...journal,favorites:[...favorites]}; if(saveJournal(next)) journal=next; }
 const score = b => b.rating != null ? `<span class="score">${number(b.rating)}/10</span>` : "";
 function cover(book) {
-  return `<span class="cover"><span class="placeholder">${esc(book.title)}</span>${book.images?.[0] ? `<img src="${esc(book.images[0])}" alt="" loading="lazy" onerror="this.remove()">` : ""}${score(book)}${!series.includes(book)&&isReading(book)?'<span class="tag">Reading</span>':!series.includes(book)&&isOnHold(book)?'<span class="tag hold">On hold</span>':""}${rereadsOf(book).length?`<span class="tag reread" title="Read ${rereadsOf(book).length+1} times">↻ ${rereadsOf(book).length+1}×</span>`:""}</span>`;
+  return `<span class="cover"><span class="placeholder">${esc(book.title)}</span>${book.images?.[0] ? `<img src="${esc(book.images[0])}" alt="" loading="lazy" onerror="this.remove()">` : ""}${score(book)}${!series.includes(book)&&isReading(book)?'<span class="tag">Reading</span>':!series.includes(book)&&isOnHold(book)?'<span class="tag hold">On hold</span>':!series.includes(book)&&isDropped(book)?'<span class="tag dropped">Dropped</span>':""}${rereadsOf(book).length?`<span class="tag reread" title="Read ${rereadsOf(book).length+1} times">↻ ${rereadsOf(book).length+1}×</span>`:""}</span>`;
 }
 const card = b => `<button class="book" data-id="${ids.get(b)}" title="${esc(b.title)}">${cover(b)}<strong>${esc(b.title)}</strong><small>${esc(b.author||b.kind)}${b.year ? " · "+b.year : ""}</small></button>`;
 const grid = (records, shelf=false) => `<div class="grid ${shelf?"shelf":""}">${records.map(card).join("")}</div>`;
-const entryDate = b => isOnHold(b) ? " · On hold"+(b.start?" since starting "+date(b.start):"") : isReading(b) ? (b.start?" · Started "+date(b.start):" · Reading") : b.end?" · "+date(b.end):b.logged?" · Added "+date(b.logged):b.dateLabel?" · "+esc(b.dateLabel):"";
+const entryDate = b => isDropped(b) ? " · Dropped"+(progressText(b)?" at "+progressText(b):"") : isOnHold(b) ? " · On hold"+(b.start?" since starting "+date(b.start):"") : isReading(b) ? (b.start?" · Started "+date(b.start):" · Reading") : b.end?" · "+date(b.end):b.logged?" · Added "+date(b.logged):b.dateLabel?" · "+esc(b.dateLabel):"";
 const entry = b => `<button class="entry" data-id="${ids.get(b)}">${cover(b)}<span><strong>${esc(b.title)}</strong><small>${esc(b.kind)}${entryDate(b)}</small></span>${score(b)}</button>`;
 const heading = (title,link,label) => `<div class="section-title"><h2>${title}</h2>${link?`<a href="#${link}">${label}</a>`:""}</div>`;
 const readingHeading = () => `<div class="section-title"><h2>Currently reading</h2><button class="btn small" type="button" data-add-reading>+ Add book</button></div>`;
@@ -644,7 +659,7 @@ function progressive(host,chunks){
 }
 const hasReview=b=>(b.body||[]).some(p=>String(p).trim());
 function collection(isDiary){
- main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>On hold</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
+ main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>On hold</option><option>Dropped</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
  const fieldIds = ["query","kind","year","has-review", ...(isDiary?[]:["sort"]), ...(document.getElementById("tag")?["tag"]:[])];
  const [query,kind,year,sort] = ["query","kind","year","sort"].map(id=>document.getElementById(id));
  const tag=document.getElementById("tag"), review=document.getElementById("has-review");
@@ -659,6 +674,7 @@ function collection(isDiary){
   if(sort?.value==="Title A–Z") list.sort((a,b)=>a.title.localeCompare(b.title));
   if(sort?.value==="Currently reading") list = list.filter(isReading);
   if(sort?.value==="On hold") list = list.filter(isOnHold);
+  if(sort?.value==="Dropped") list = list.filter(isDropped);
   document.querySelector("#count").textContent = `${list.length} ${list.length===1?"entry":"entries"}`;
   const res=document.querySelector("#results");
   if(!list.length){ stopProgressive(); res.innerHTML='<p class="muted">No matching entries.</p>'; return; }
@@ -668,10 +684,10 @@ function collection(isDiary){
    progressive(res.firstChild,chunks); return;
   }
   if(isDiary){
-   const keyOf = b => isReading(b) ? "reading" : isOnHold(b) ? "onhold" : (b.end||b.logged)?.slice(0,7) || (b.year ? String(b.year) : "");
+   const keyOf = b => isReading(b) ? "reading" : isOnHold(b) ? "onhold" : isDropped(b) ? "dropped" : (b.end||b.logged)?.slice(0,7) || (b.year ? String(b.year) : "");
    const months = list.reduce((map,b)=>{const key=keyOf(b);map.set(key,[...(map.get(key)||[]),b]);return map;},new Map());
-   const label = key => key==="reading"?"Currently reading":key==="onhold"?"On hold":key.length===7?monthFmt.format(new Date(key+"-01")):(key||"Undated")+(key.length===4?" · No finish date":"");
-   const rank=k=>k==="reading"?0:k==="onhold"?1:2;
+   const label = key => key==="reading"?"Currently reading":key==="onhold"?"On hold":key==="dropped"?"Dropped":key.length===7?monthFmt.format(new Date(key+"-01")):(key||"Undated")+(key.length===4?" · No finish date":"");
+   const rank=k=>k==="reading"?0:k==="onhold"?1:k==="dropped"?3:2;
    const groups=[...months].sort(([a],[b])=>rank(a)-rank(b)||b.localeCompare(a));
    const chunks=[]; let part=[], n=0;
    const flush=()=>{ const g=part; chunks.push(()=>g.map(([key,records])=>`<h3 class="diary-month">${label(key)}</h3><div class="rows">${records.map(entry).join("")}</div>`).join("")); part=[]; n=0; };
@@ -1661,6 +1677,14 @@ document.addEventListener("click",event=>{
  patchEntry(book,{status:b.dataset.hold!=null?"onhold":"reading"});
  const fresh=entries.find(x=>x.title===title); const y=window.scrollY; render(); window.scrollTo(0,y); if(fresh) showBook(fresh);
 });
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-prog]"); if(!b) return;
+ const [id,unit]=b.dataset.prog.split(":"); const book=all[Number(id)]; if(!book) return;
+ const p={...(book.progress||{})}; const total=p[unit+"Total"];
+ p[unit]=Math.min(total||Infinity,(p[unit]||0)+1);
+ const title=book.title; patchEntry(book,{progress:p});
+ const fresh=entries.find(x=>x.title===title); const y=window.scrollY; render(); window.scrollTo(0,y); if(fresh){ const dy=dialog.scrollTop; showBook(fresh); dialog.scrollTop=dy; }
+});
 /* ----- one view for every series ----- */
 function allSeriesNames(){ return [...new Set([...series.map(s=>s.title),...entries.map(b=>b.series).filter(Boolean)])].sort((a,b)=>a.localeCompare(b)); }
 function canonicalSeries(name){ const n=cleanName(name); if(!n) return ""; return allSeriesNames().find(s=>norm(s)===norm(n))||n; }
@@ -2082,9 +2106,10 @@ function showBook(book,{journalEntry=false}={}){
  detailBook=book;
  const isSeries=series.includes(book);
  const related=entries.filter(b=>b.series===book.title);
- const range = book.start && book.end ? date(book.start)+" – "+date(book.end) : (isReading(book)||isOnHold(book))&&book.start ? "Started "+date(book.start)+(isOnHold(book)?" · on hold":"") : book.dateLabel || "";
- document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button>${!isSeries&&isReading(book)?`<button class="btn" data-hold="${ids.get(book)}">⏸ Put on hold</button>`:""}${!isSeries&&isOnHold(book)?`<button class="btn primary" data-resume="${ids.get(book)}">▶ Resume reading</button>`:""}<button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
- ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.series&&!series.includes(book)?`<button type="button" class="link-btn" data-series-open="${esc(book.series)}">${book.seriesNumber?`#${esc(book.seriesNumber)} in `:"Part of "}${esc(book.series)}</button>`:"",book.source==="Goodreads"?"imported from Goodreads":""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
+ const range = book.start && book.end ? date(book.start)+" – "+date(book.end) : (isReading(book)||isOnHold(book)||isDropped(book))&&book.start ? "Started "+date(book.start)+(isOnHold(book)?" · on hold":isDropped(book)?" · dropped":"") : book.dateLabel || "";
+ document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button>${!isSeries&&isReading(book)?`<button class="btn" data-hold="${ids.get(book)}">⏸ Put on hold</button>`:""}${!isSeries&&(isOnHold(book)||isDropped(book))?`<button class="btn primary" data-resume="${ids.get(book)}">▶ ${isDropped(book)?"Pick it up again":"Resume reading"}</button>`:""}<button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
+ ${!isSeries&&book.progress&&!isDone(book)?`<div class="progress-line"><span>${isDropped(book)?"Stopped at":"Read so far"}: <b>${esc(progressText(book))}</b></span>${isReading(book)||isOnHold(book)?`<span class="progress-btns">${book.progress.chapters!=null||book.progress.chaptersTotal?`<button type="button" class="btn small" data-prog="${ids.get(book)}:chapters">+1 chapter</button>`:""}${book.progress.volumes!=null||book.progress.volumesTotal?`<button type="button" class="btn small" data-prog="${ids.get(book)}:volumes">+1 volume</button>`:""}</span>`:""}</div>`:""}
+ ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.series&&!series.includes(book)?`<button type="button" class="link-btn" data-series-open="${esc(book.series)}">${book.seriesNumber?`#${esc(book.seriesNumber)} in `:"Part of "}${esc(book.series)}</button>`:"",book.source==="Goodreads"?"imported from Goodreads":book.source==="MyAnimeList"?"imported from MyAnimeList":""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
  ${tagChips(book)}
  <div class="review-body">${(book.body||[]).map(p=>`<p>${esc(p)}</p>`).join("")||'<p class="muted">No written review in the journal.</p>'}</div>
  ${detailExtras(book)}
@@ -2428,12 +2453,18 @@ function openEditor(candidate={},existing){
  <label class="wide">Title<input name="title" required maxlength="300" value="${esc(book.title)}" ${existing?"readonly":""}></label>
  <label>Author<input name="author" maxlength="300" value="${esc(book.author||candidate.author)}"></label>
  <label>Format<select name="kind">${kinds.map(k=>`<option ${k===(book.kind||"Book")?"selected":""}>${esc(k)}</option>`).join("")}</select></label>
- <label>Status<select name="status"><option value="finished" ${isDone(book)?"selected":""}>Finished</option><option value="reading" ${isReading(book)?"selected":""}>Currently reading</option><option value="onhold" ${isOnHold(book)?"selected":""}>On hold</option>${existing?"":'<option value="toread">To read</option>'}</select></label>
+ <label>Status<select name="status"><option value="finished" ${isDone(book)?"selected":""}>Finished</option><option value="reading" ${isReading(book)?"selected":""}>Currently reading</option><option value="onhold" ${isOnHold(book)?"selected":""}>On hold</option><option value="dropped" ${isDropped(book)?"selected":""}>Dropped</option>${existing?"":'<option value="toread">To read</option>'}</select></label>
  <label>Started<input type="date" name="start" value="${esc(book.start)}"></label>
  <label>Finished<input type="date" name="end" value="${esc(book.end)}" ${isDone(book)?"":"disabled"}></label>
  <label>Rating out of 10<input type="number" min="1" max="10" step="0.1" name="rating" value="${esc(book.rating)}" placeholder="Unrated"></label>
  <label>Series<input name="series" list="series-names" maxlength="180" value="${esc(book.series||"")}" placeholder="Standalone — or type a series" autocomplete="off"><datalist id="series-names">${allSeriesNames().map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label>
  <label>Number in series<input name="seriesNumber" type="number" min="0" max="9999" step="0.1" value="${esc(book.seriesNumber??"")}" placeholder="e.g. 3"></label>
+ <fieldset class="wide progress-fields" ${(book.kind||candidate.kind)==="Comic & manga"||book.progress?"":"hidden"}><legend>Progress</legend>
+  <label>Chapters read<input type="number" name="chapters" min="0" max="99999" value="${esc(book.progress?.chapters??"")}"></label>
+  <label>of<input type="number" name="chaptersTotal" min="1" max="99999" value="${esc(book.progress?.chaptersTotal??"")}" placeholder="total"></label>
+  <label>Volumes read<input type="number" name="volumes" min="0" max="9999" value="${esc(book.progress?.volumes??"")}"></label>
+  <label>of<input type="number" name="volumesTotal" min="1" max="9999" value="${esc(book.progress?.volumesTotal??"")}" placeholder="total"></label>
+ </fieldset>
  <div class="wide cover-field"><span class="cover-preview">${cover({...book,rating:null,images:book.images?.length?book.images:candidate.images||[]})}</span><label>Cover image<input type="file" name="coverFile" accept="image/*"><small class="muted">Optional. Pick a picture to replace the cover — it’s resized automatically.</small></label></div>
  <label>Expected rating<input type="number" min="1" max="10" step="0.1" name="expectation" value="${esc(book.expectation??"")}" placeholder="Before reading"></label>
  <label class="wide">Moods &amp; tags<input name="tags" maxlength="300" value="${esc(tagsOf(book).join(", "))}" placeholder="e.g. cosy, brutal, twisty — separate with commas"></label>
@@ -2453,6 +2484,7 @@ function openEditor(candidate={},existing){
   form.querySelector("button[type=submit]").textContent=toread?"Add to To Read":"Add to diary";
   const h=document.querySelector("#log-title"); if(h&&!existing) h.textContent=toread?"Add to To Read":"Add to diary";
  });
+ form.elements.kind.addEventListener("change",()=>{ if(form.elements.kind.value==="Comic & manga") form.querySelector(".progress-fields").hidden=false; });
  form.elements.coverFile.addEventListener("change",async()=>{
   const file=form.elements.coverFile.files[0];
   const error=document.querySelector("#log-error");
@@ -2499,6 +2531,9 @@ function openEditor(candidate={},existing){
    expectation:values.expectation===""?null:Math.min(10,Math.max(1,Number(values.expectation))),
    tags:parseTags(values.tags),
    seriesNumber:group&&values.seriesNumber!==""?Number(values.seriesNumber):null,
+   progress:(()=>{ const n=k=>values[k]===""||values[k]==null?null:Number(values[k]); const p={chapters:n("chapters"),chaptersTotal:n("chaptersTotal"),volumes:n("volumes"),volumesTotal:n("volumesTotal")};
+    if(values.status==="finished"&&p.chaptersTotal) p.chapters=p.chaptersTotal; if(values.status==="finished"&&p.volumesTotal) p.volumes=p.volumesTotal;
+    return Object.values(p).some(v=>v!=null)?p:(book.progress?null:undefined); })(),
    images:(()=>{const current=book.images?.length?book.images:candidate.images||[];return newCover?[newCover,...current.slice(1)]:current;})()
   };
   if(!existing){
