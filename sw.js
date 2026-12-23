@@ -1,5 +1,5 @@
 // Book Diary service worker: works offline, updates itself.
-const SHELL = 'bd-shell-7a01df49f9';
+const SHELL = 'bd-shell-01666a6258';
 const IMAGES = 'bd-images-v1';
 const EXTERNAL = 'bd-external-v1';
 const CORE = ['./', './index.html', './data.js', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];

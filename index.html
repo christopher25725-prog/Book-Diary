@@ -969,9 +969,9 @@ function ratingColor(r){
 }
 const fmtRating = r => r==null?"—":number(Math.round(r*10)/10);
 const mean = xs => { const v=xs.filter(x=>typeof x==="number"&&!isNaN(x)); return v.length?v.reduce((s,x)=>s+x,0)/v.length:null; };
-function media(book,name,cls=""){
+function media(book,name,cls="",fb=""){
  const img=book?.images?.[0];
- return `<span class="lcover ${cls}"><span class="lcover-ph">${esc(initials(name)||"?")}</span>${img?`<img src="${esc(img)}" alt="" loading="lazy" onerror="this.remove()">`:""}</span>`;
+ return `<span class="lcover ${cls}"><span class="lcover-ph">${esc(initials(name)||"?")}</span>${img?`<img src="${esc(img)}" alt="" loading="lazy" ${fb&&fb!==img?`data-fb="${esc(fb)}" onerror="picFail(this)"`:'onerror="this.remove()"'}>`:""}</span>`;
 }
 function clickable(book,inner,cls,authorName){
  if(authorName) return `<a class="${cls}" href="${authorHref(authorName)}">${inner}</a>`;
@@ -1202,7 +1202,7 @@ function characterCard(c,worst,fallback){
  return `<article class="char-card ${worst?"worst":""} ${photo?"has-photo":""}">
   <div class="char-portrait"><span class="char-initials">${esc(initials(c.name))}</span>${img?`<img src="${esc(img)}" alt="" loading="lazy" data-fb="${esc(auto!==img?auto:"")}" onerror="picFail(this)">`:""}
    <span class="char-rank">${c.place??""}</span><span class="char-score" style="--c:${ratingColor(c.rating)}">${fmtRating(c.rating)}</span>
-   <div class="char-tools"><button type="button" class="char-tool" data-pick-char="${esc(key)}" data-pick-book="${esc(book?.title||"")}" data-pick-label="${esc(c.name)}">Change picture</button>${photo?`<button type="button" class="char-tool" data-char-reset="${esc(key)}" title="Use automatic picture">Reset</button>`:""}</div>
+   <div class="char-tools"><button type="button" class="char-tool" data-pick-char="${esc(key)}" data-pick-book="${esc(book?.title||"")}" data-pick-label="${esc(c.name)}">Change picture</button>${journal.characterPhotos?.[key]?`<button type="button" class="char-tool" data-char-reset="${esc(key)}" title="Use automatic picture">Reset</button>`:""}</div>
   </div>
   <div class="char-info"><strong>${esc(c.name)}</strong>${book?`<button type="button" class="char-book" data-id="${ids.get(book)}">${esc(c.book)}</button>`:`<small>${esc(c.book)}</small>`}</div>
  </article>`;
@@ -1212,7 +1212,7 @@ function charactersView(){
  const pick=spreader();
  const best=groups.filter(g=>!g.worst), worst=groups.filter(g=>g.worst);
  const hall=(gs,title,sub,cls)=>gs.length?`<div class="hall ${cls}"><div class="hall-head"><h3>${title}</h3><p class="muted small">${sub}</p></div>${gs.map(g=>`<div class="char-group"><h4>${esc(g.title)}</h4>${g.items.length?`<div class="char-grid">${g.items.map(c=>characterCard(c,g.worst,pick(findBook(c.book)))).join("")}</div>`:'<p class="muted small">Nobody here yet.</p>'}</div>`).join("")}</div>`:"";
- const body=hall(best,"Hall of Fame","The characters who carried their stories.","fame")+hall(worst,"Hall of Shame","The ones you could have done without.","shame")+`<p class="muted small char-note">Pictures come from the covers in your diary. Hover a card and choose “Change picture” to pick another cover or upload your own.</p>`;
+ const body=hall(best,"Hall of Fame","The characters who carried their stories.","fame")+hall(worst,"Hall of Shame","The ones you could have done without.","shame")+`<p class="muted small char-note">Character art is linked from the Walking Dead and Dungeon Crawler Carl fan wikis (Carl by Content Office, Donut by Mashermello); everyone else uses a cover from your diary. Hover a card and choose “Change picture” to pick another cover or upload your own.</p>`;
  return listSection("Main C","Characters","",body);
 }
 function yearlyView(){
@@ -1241,12 +1241,12 @@ function awardsView(){
   const pic=custom||auto||book?.images?.[0]||"";
   const shown=pic?{...(book||{}),images:[pic]}:book;
   return `<article class="award-card"><span class="award-cat">${esc(a.title)}</span><span class="award-tools"><button type="button" class="char-tool" data-pick-char="${esc(akey)}" data-pick-book="${esc(book?.title||"")}" data-pick-label="${esc(a.title)}">Change picture</button>${journal.characterPhotos[akey]?`<button type="button" class="char-tool" data-char-reset="${esc(akey)}">Reset</button>`:""}</span>
-   ${clickable(book,`${media(shown,first.name,"award-cover")}<span class="award-win"><span class="medal m1">1</span><strong>${esc(first.name)}</strong>${first.src?`<small>${esc(first.src)}</small>`:""}</span>`,"award-winner")}
+   ${clickable(book,`${media(shown,first.name,"award-cover",auto||book?.images?.[0]||"")}<span class="award-win"><span class="medal m1">1</span><strong>${esc(first.name)}</strong>${first.src?`<small>${esc(first.src)}</small>`:""}</span>`,"award-winner")}
    ${rest.length?`<ol class="award-runners" start="2">${rest.map((r,i)=>`<li><span class="medal m${Math.min(i+2,3)} small">${i+2}</span>${esc(r.name)}${r.src?` <small>· ${esc(r.src)}</small>`:""}</li>`).join("")}</ol>`:""}
   </article>`;
  };
  const body=`<div class="award-grid">${filled.map(card).join("")}${empty.map(a=>`<article class="award-card empty"><span class="award-cat">${esc(a.title)}</span><p class="muted small">Not awarded yet</p></article>`).join("")}</div>`;
- return listSection("Awards","Awards of all time",`${filled.length} of ${awards.length} categories awarded.`,body);
+ return listSection("Awards","Awards of all time",`${filled.length} of ${awards.length} categories awarded.`,body+`<p class="muted small char-note">Character art is linked from the Walking Dead and Dungeon Crawler Carl fan wikis (Carl and Donut by Content Office).</p>`);
 }
 const trackerSheets=["The Mythos","The Big Three-Shonen","Manga Mystery","Kirkman-Verse","The Magnus Archives"];
 function trackerBlock(b){
