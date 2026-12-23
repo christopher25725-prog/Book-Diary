@@ -437,6 +437,8 @@ button.award-winner:hover strong{color:var(--gold)}
 .progress-fields legend{padding:0 6px;color:var(--muted);font-size:.8rem}
 @media (max-width:600px){.progress-fields{grid-template-columns:1fr 1fr}}
 
+.char-card.has-photo .char-portrait img{object-position:50% 0}
+
 /* ---- modern layer ---- */
 :root{font:16px/1.55 ui-sans-serif,-apple-system,"Segoe UI",Inter,Roboto,system-ui,sans-serif;--radius:14px}
 header{position:sticky;top:0;z-index:20;backdrop-filter:saturate(1.4) blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent)!important}
@@ -1212,7 +1214,7 @@ function charactersView(){
  const pick=spreader();
  const best=groups.filter(g=>!g.worst), worst=groups.filter(g=>g.worst);
  const hall=(gs,title,sub,cls)=>gs.length?`<div class="hall ${cls}"><div class="hall-head"><h3>${title}</h3><p class="muted small">${sub}</p></div>${gs.map(g=>`<div class="char-group"><h4>${esc(g.title)}</h4>${g.items.length?`<div class="char-grid">${g.items.map(c=>characterCard(c,g.worst,pick(findBook(c.book)))).join("")}</div>`:'<p class="muted small">Nobody here yet.</p>'}</div>`).join("")}</div>`:"";
- const body=hall(best,"Hall of Fame","The characters who carried their stories.","fame")+hall(worst,"Hall of Shame","The ones you could have done without.","shame")+`<p class="muted small char-note">Character art is linked from the Walking Dead and Dungeon Crawler Carl fan wikis (Carl by Content Office, Donut by Mashermello); everyone else uses a cover from your diary. Hover a card and choose “Change picture” to pick another cover or upload your own.</p>`;
+ const body=hall(best,"Hall of Fame","The characters who carried their stories.","fame")+hall(worst,"Hall of Shame","The ones you could have done without.","shame")+`<p class="muted small char-note">Character art is linked from fan wikis and DeviantArt (Carl by Content Office, Donut by Mashermello, Jonathan Sims by otterty, Koh Hansu by Vilenchik); everyone else uses a cover from your diary. Hover a card and choose “Change picture” to pick another cover or upload your own.</p>`;
  return listSection("Main C","Characters","",body);
 }
 function yearlyView(){
@@ -1246,7 +1248,7 @@ function awardsView(){
   </article>`;
  };
  const body=`<div class="award-grid">${filled.map(card).join("")}${empty.map(a=>`<article class="award-card empty"><span class="award-cat">${esc(a.title)}</span><p class="muted small">Not awarded yet</p></article>`).join("")}</div>`;
- return listSection("Awards","Awards of all time",`${filled.length} of ${awards.length} categories awarded.`,body+`<p class="muted small char-note">Character art is linked from the Walking Dead and Dungeon Crawler Carl fan wikis (Carl and Donut by Content Office).</p>`);
+ return listSection("Awards","Awards of all time",`${filled.length} of ${awards.length} categories awarded.`,body+`<p class="muted small char-note">Character art is linked from the Walking Dead and Dungeon Crawler Carl fan wikis (Carl and Donut by Content Office) and DeviantArt (Koh Hansu by Vilenchik).</p>`);
 }
 const trackerSheets=["The Mythos","The Big Three-Shonen","Manga Mystery","Kirkman-Verse","The Magnus Archives"];
 function trackerBlock(b){
