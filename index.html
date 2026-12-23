@@ -1240,7 +1240,7 @@ function awardsView(){
   const akey="award|"+norm(a.title), custom=resolvePic(journal.characterPhotos[akey]||base.characterPhotos?.[akey]||""), auto=pick(book);
   const pic=custom||auto||book?.images?.[0]||"";
   const shown=pic?{...(book||{}),images:[pic]}:book;
-  return `<article class="award-card"><span class="award-cat">${esc(a.title)}</span><span class="award-tools"><button type="button" class="char-tool" data-pick-char="${esc(akey)}" data-pick-book="${esc(book?.title||"")}" data-pick-label="${esc(a.title)}">Change picture</button>${custom?`<button type="button" class="char-tool" data-char-reset="${esc(akey)}">Reset</button>`:""}</span>
+  return `<article class="award-card"><span class="award-cat">${esc(a.title)}</span><span class="award-tools"><button type="button" class="char-tool" data-pick-char="${esc(akey)}" data-pick-book="${esc(book?.title||"")}" data-pick-label="${esc(a.title)}">Change picture</button>${journal.characterPhotos[akey]?`<button type="button" class="char-tool" data-char-reset="${esc(akey)}">Reset</button>`:""}</span>
    ${clickable(book,`${media(shown,first.name,"award-cover")}<span class="award-win"><span class="medal m1">1</span><strong>${esc(first.name)}</strong>${first.src?`<small>${esc(first.src)}</small>`:""}</span>`,"award-winner")}
    ${rest.length?`<ol class="award-runners" start="2">${rest.map((r,i)=>`<li><span class="medal m${Math.min(i+2,3)} small">${i+2}</span>${esc(r.name)}${r.src?` <small>· ${esc(r.src)}</small>`:""}</li>`).join("")}</ol>`:""}
   </article>`;
