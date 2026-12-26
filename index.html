@@ -490,6 +490,34 @@ nav .nav-long{display:inline}
  h1{font-size:clamp(2.2rem,10vw,3rem)!important}
  main{padding-top:18px!important}
 }
+/* ---- fixes on top ---- */
+.medal.m2{background:radial-gradient(circle at 35% 30%,#fff,#c9ccd2 55%,#85888f)}
+.medal.m3{background:radial-gradient(circle at 35% 30%,#e3a779,#c07c4a 55%,#7a4522)}
+.metrics{border-radius:var(--radius);overflow:hidden}.metrics>.metric{border-radius:0!important}
+.avatar{position:relative}.avatar img{position:absolute;inset:0}
+.bar-link{all:unset;box-sizing:border-box;width:100%;cursor:pointer;display:grid;grid-template-columns:minmax(80px,190px) 1fr 34px;align-items:center;gap:10px;margin:0;padding:5px 0;color:var(--muted);font-size:.9rem;text-align:left}
+.bar-link:hover span{color:var(--gold)}.bar-link:focus-visible{outline:2px solid var(--gold);outline-offset:3px}
+button.yir-stat{font:inherit;color:inherit;text-align:left;cursor:pointer}button.yir-stat:hover strong{color:var(--gold)}
+.cal-day[data-day],.heat i{cursor:pointer}.cal-day.picked,.heat i.picked{outline:2px solid var(--text);outline-offset:1px}
+.cal-pick{margin-top:10px}.cal-pick p{margin:0 0 4px}.heat-pick{margin:12px 0 0;color:var(--text)}.heat-pick:empty{display:none}
+.heat em,.segment.todo .seg-avg{color:var(--muted)}
+.series-rate{justify-content:start}
+.icon.asking{font-size:.82rem;color:#f28b82;border:1px solid #f28b82;border-radius:999px;padding:4px 10px;background:var(--panel)}
+.close{min-width:44px;min-height:42px;margin-right:-12px}.close:focus-visible{outline-offset:-5px;border-radius:12px}
+.dialog-top{position:sticky;top:0;z-index:6;background:var(--panel)}
+.tracker .tracker-head{position:static!important;background:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border:0;padding:0}
+.review-head .cover .score{display:none}.review-head .placeholder{font-size:.72rem}
+.series-edit input{width:100%;min-width:0}
+.backlog .sheet-bar{flex-wrap:wrap}.award-cat{padding-right:118px}
+@media (max-width:379px){.dswl{display:none}}
+@media (max-width:700px){
+ .le-footer{bottom:calc(65px + env(safe-area-inset-bottom));gap:6px}.le-footer .btn{padding:8px 11px;font-size:.88rem}
+ .series-edit{grid-template-columns:1fr}
+ .panel .bar,.bar-link{grid-template-columns:minmax(0,46%) 1fr 34px}
+ .metric:nth-child(2n){border-right:0}.metric:nth-child(n+3){border-top:1px solid var(--line)}.metric:nth-child(-n+2){border-bottom:0}.metric:last-child:nth-child(odd){grid-column:1/-1}
+ .btn.small,.mode-switch button{min-height:38px}.icon{min-width:36px;min-height:36px}.tag-chip{min-height:30px}
+ .editor input,.editor select,.editor textarea,.want-form input,.want-form select,.plan-form input,.series-edit input,.series-add input,.quote-form textarea,.quote-form input,.le-text,.le-num,.le-chip input,.toolbar input,.toolbar select{font-size:16px}
+}
 </style>
 </head>
 <body>
@@ -776,9 +804,10 @@ function collection(isDiary){
  fieldIds.forEach(id=>document.getElementById(id).addEventListener(id==="query"?"input":"change",refresh));
  refresh();
 }
-function bars(values, format=v=>v, scaleMax){
+/* `link` gives the attributes of a button for a row, so a name in the statistics can be opened */
+function bars(values, format=v=>v, scaleMax, link){
  const max=scaleMax||Math.max(1,...values.map(([,v])=>v||0));
- return values.map(([label,value])=>`<div class="bar"><span>${esc(label)}</span><div aria-hidden="true"><i style="width:${(value||0)/max*100}%"></i></div><b>${value==null?"—":format(value)}</b></div>`).join("");
+ return values.map(([label,value])=>{ const row=`<span>${esc(label)}</span><div aria-hidden="true"><i style="width:${(value||0)/max*100}%"></i></div><b>${value==null?"—":format(value)}</b>`, at=link?.(label); return at?`<button type="button" class="bar bar-link" ${at}>${row}</button>`:`<div class="bar">${row}</div>`; }).join("");
 }
 let statsYear = String(thisYear);
 function statistics(){
@@ -799,12 +828,12 @@ function statistics(){
  ${metrics([[scope.length,"Entries"],[finished.length,"Finished"],[avg+"/10","Average rating"],[scope.filter(b=>b.rating===10).length,"Perfect scores"]])}
  <div class="columns">
   ${y?goalPanel(y):""}
-  <div class="panel"><h2>${y?"Finished per month":"Finished per year"}</h2>${bars(timeline)}${undated?`<p class="muted small">${undated} finished without a date.</p>`:""}</div>
+  <div class="panel"><h2>${y?"Finished per month":"Finished per year"}</h2>${bars(timeline,v=>v,undefined,y?undefined:yr=>`data-stats-year="${yr}" title="See ${yr}"`)}${undated?`<p class="muted small">${undated} finished without a date.</p>`:""}</div>
   <div class="panel"><h2>Average rating by format</h2>${byFormat.length?bars(byFormat,v=>v.toFixed(1),10):'<p class="muted">No ratings yet.</p>'}</div>
   <div class="panel"><h2>Formats</h2>${bars(kinds.map(k=>[k,scope.filter(b=>b.kind===k).length]).filter(([,v])=>v))}</div>
   <div class="panel"><h2>Ratings</h2>${bars(Array.from({length:10},(_,i)=>[i+1,scopeRated.filter(b=>Math.round(b.rating)===i+1).length]))}</div>
-  <div class="panel"><h2>Most-read series</h2>${seriesCounts.length?bars(seriesCounts):'<p class="muted">No series entries.</p>'}</div>
-  ${authorCounts.length?`<div class="panel"><h2>Top authors</h2>${bars(authorCounts)}<p class="small"><a class="author-link" href="#authors">All authors →</a></p></div>`:""}
+  <div class="panel"><h2>Most-read series</h2>${seriesCounts.length?bars(seriesCounts,v=>v,undefined,n=>`data-series-open="${esc(n)}"`):'<p class="muted">No series entries.</p>'}</div>
+  ${authorCounts.length?`<div class="panel"><h2>Top authors</h2>${bars(authorCounts,v=>v,undefined,n=>`data-go="${esc(authorHref(n))}"`)}<p class="small"><a class="author-link" href="#authors">All authors →</a></p></div>`:""}
   ${moodPanel(scope)}
   ${rereadPanel()}
  </div>
@@ -844,8 +873,8 @@ function tbrTable(){
   const name=`${media(book,r[0],"row-cover")}<span class="rank-name"><strong>${esc(r[0])}</strong><small>${esc(book?.author||"")}</small></span>`;
   return `<li class="tbr-row ${done?"done":""}">${book?`<button type="button" class="tbr-name" data-id="${ids.get(book)}">${name}</button>`:`<span class="tbr-name">${name}</span>`}
    <span class="tbr-progress"><span class="mini-progress"><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${read}/${total||"?"}</span></span>${done?'<span class="tbr-done">Done</span>':`<button type="button" class="tbr-inc" data-tbr-inc="${idx}" title="Mark one more book read" aria-label="Mark one more ${esc(r[0])} book read">+1</button>`}</span>
-   <span class="tbr-meta"><small>${esc(h[3]||"Expectation")}</small><b style="color:${ratingColor(r[3])}">${r[3]==null?"—":fmtRating(r[3])}</b></span>
-   <span class="tbr-meta"><small>${esc(h[4]||"Rating")}</small><b style="color:${ratingColor(r[4])}">${r[4]==null?"—":fmtRating(r[4])}</b></span></li>`;}).join("")}</ol>`;
+   <span class="tbr-meta"><small>${esc(h[3]||"Expectation")}</small><b style="color:${ratingInk(r[3])}">${r[3]==null?"—":fmtRating(r[3])}</b></span>
+   <span class="tbr-meta"><small>${esc(h[4]||"Rating")}</small><b style="color:${ratingInk(r[4])}">${r[4]==null?"—":fmtRating(r[4])}</b></span></li>`;}).join("")}</ol>`;
 }
 function tbr(){
  const {active}=backlog();
@@ -929,7 +958,7 @@ const avatarColors = [["#3c3e43","#f2b45c"],["#36383d","#8fd3b0"],["#3e4146","#f
 function initials(name){ const parts=name.replace(/[^\p{L}\s.-]/gu,"").split(/\s+/).filter(Boolean); return ((parts[0]?.[0]||"")+(parts.length>1?parts.at(-1)[0]:"")).toUpperCase(); }
 function avatar(name, cls=""){
  const photo=photoFor(name);
- if(photo) return `<span class="avatar ${cls}"><img src="${esc(photo)}" alt=""></span>`;
+ if(photo) return `<span class="avatar ${cls}">${esc(initials(name))}<img src="${esc(photo)}" alt="" onerror="this.remove()"></span>`;
  let h=0; for(const ch of name) h=(h*31+ch.codePointAt(0))>>>0;
  const [bg,fg]=avatarColors[h%avatarColors.length];
  return `<span class="avatar ${cls}" style="background:${bg};color:${fg}" aria-hidden="true">${esc(initials(name))}</span>`;
@@ -952,7 +981,7 @@ function squarePhoto(file,size=280){
 const avgText = v => v==null?"—":(Math.round(v*10)/10).toFixed(1);
 function authorCard(a){
  const pics=a.books.slice(0,3);
- return `<a class="author-card" href="${authorHref(a.name)}">${avatar(a.name)}<span class="author-info"><strong>${esc(a.name)}</strong><small>${a.books.length} ${a.books.length===1?"entry":"entries"} · ${a.avg==null?"Unrated":"⌀ "+avgText(a.avg)+"/10"}</small><small class="muted">${esc(a.kinds.join(" · "))}</small>${a.best?`<small class="muted">Best: ${esc(a.best.title)} (${number(a.best.rating)})</small>`:""}<span class="mini-covers" aria-hidden="true">${pics.map(b=>b.images?.[0]?`<img src="${esc(b.images[0])}" alt="" loading="lazy">`:`<span></span>`).join("")}${a.books.length>3?`<em>+${a.books.length-3}</em>`:""}</span></span></a>`;
+ return `<a class="author-card" href="${authorHref(a.name)}">${avatar(a.name)}<span class="author-info"><strong>${esc(a.name)}</strong><small>${a.books.length} ${a.books.length===1?"entry":"entries"} · ${a.avg==null?"Unrated":"⌀ "+avgText(a.avg)+"/10"}</small><small class="muted">${esc(a.kinds.join(" · "))}</small>${a.best?`<small class="muted">Best: ${esc(a.best.title)} (${number(a.best.rating)})</small>`:""}<span class="mini-covers" aria-hidden="true">${pics.map(b=>b.images?.[0]?`<img src="${esc(b.images[0])}" alt="" loading="lazy" onerror="this.replaceWith(document.createElement('span'))">`:`<span></span>`).join("")}${a.books.length>3?`<em>+${a.books.length-3}</em>`:""}</span></span></a>`;
 }
 let authorSort="Most entries", authorQuery="";
 function authorsPage(){
@@ -990,8 +1019,8 @@ function authorPage(name){
  main.innerHTML=`<p><a class="back-link" href="#authors">← All authors</a></p><div class="author-head">${avatar(a.name,"large")}<div><span class="eyebrow">Author</span><h1>${esc(a.name)}</h1><div class="photo-actions"><label class="btn small file-btn">${photoFor(a.name)?"Change photo":"Add photo"}<input type="file" accept="image/*" data-author-photo="${esc(a.name)}" hidden></label>${journal.authorPhotos[a.name]?`<button class="btn small" type="button" data-remove-photo="${esc(a.name)}">Remove photo</button>`:""}<span class="photo-error muted small" role="alert"></span></div></div></div>
  ${metrics([[a.books.length,a.books.length===1?"Entry":"Entries"],[avgText(a.avg)+"/10","Average rating"],[a.best?number(a.best.rating)+"/10":"—",a.best?"Best: "+esc(a.best.title):"Best rated"],[span,"Reading years"]])}
  <div class="columns">
-  ${byRating.length?`<div class="panel"><h2>Your ratings</h2>${bars(byRating.map(b=>[b.title,b.rating]),v=>number(v),10)}</div>`:""}
-  <div class="panel"><h2>Formats</h2>${bars(a.kinds.map(k=>[k,a.books.filter(b=>b.kind===k).length]))}${seriesCounts.length?`<h3 class="panel-sub">Series</h3>${bars(seriesCounts)}`:""}</div>
+  ${byRating.length?`<div class="panel"><h2>Your ratings</h2>${bars(byRating.map(b=>[b.title,b.rating]),v=>number(v),10,t=>`data-id="${ids.get(byRating.find(b=>b.title===t))}"`)}</div>`:""}
+  <div class="panel"><h2>Formats</h2>${bars(a.kinds.map(k=>[k,a.books.filter(b=>b.kind===k).length]))}${seriesCounts.length?`<h3 class="panel-sub">Series</h3>${bars(seriesCounts,v=>v,undefined,n=>`data-series-open="${esc(n)}"`)}`:""}</div>
  </div>
  <section>${heading("Entries")}${grid(a.books)}</section>`;
 }
@@ -1030,6 +1059,8 @@ function ratingColor(r){
  const [a,ca]=stops[i],[b,cb]=stops[i+1], k=(t-a)/(b-a||1);
  return `rgb(${ca.map((v,j)=>Math.round(v+(cb[j]-v)*k)).join(",")})`;
 }
+/* the same scale for text: the dark end is lifted so a 1/10 or "unrated" stays readable */
+const ratingInk = r => r==null||isNaN(r) ? "var(--muted)" : r<4 ? "#d98474" : ratingColor(r);
 const fmtRating = r => r==null?"—":number(Math.round(r*10)/10);
 const mean = xs => { const v=xs.filter(x=>typeof x==="number"&&!isNaN(x)); return v.length?v.reduce((s,x)=>s+x,0)/v.length:null; };
 function media(book,name,cls="",fb=""){
@@ -1109,7 +1140,7 @@ function podium(items,{authors=false}={}){
  return `<div class="podium">${order.map(i=>{
   const it=top[i], book=authors?null:(it.book||findBook(it.name)), place=i+1;
   const pic=authors?avatar(it.name,"podium-avatar"):media(book,it.name,"podium-cover");
-  const inner=`<span class="medal m${place}" title="${medalNames[place]}">${place}</span>${pic}<strong>${esc(it.name)}</strong><small>${esc(authors?"":book?.author||book?.kind||"")}</small><span class="podium-score" style="--c:${ratingColor(it.rating)}">${fmtRating(it.rating)}<em>/10</em></span>`;
+  const inner=`<span class="medal m${place}" title="${medalNames[place]}">${place}</span>${pic}<strong>${esc(it.name)}</strong><small>${esc(authors?"":book?.author||book?.kind||"")}</small><span class="podium-score" style="--c:${ratingInk(it.rating)}">${fmtRating(it.rating)}<em>/10</em></span>`;
   return clickable(book,inner,`podium-item p${place}`,authors?it.name:null);
  }).join("")}</div>`;
 }
@@ -1264,7 +1295,7 @@ function characterCard(c,worst,fallback){
  const key=charKey(c);
  return `<article class="char-card ${worst?"worst":""} ${photo?"has-photo":""}">
   <div class="char-portrait"><span class="char-initials">${esc(initials(c.name))}</span>${img?`<img src="${esc(img)}" alt="" loading="lazy" data-fb="${esc(auto!==img?auto:"")}" onerror="picFail(this)">`:""}
-   <span class="char-rank">${c.place??""}</span><span class="char-score" style="--c:${ratingColor(c.rating)}">${fmtRating(c.rating)}</span>
+   <span class="char-rank">${c.place??""}</span><span class="char-score" style="--c:${ratingInk(c.rating)}">${fmtRating(c.rating)}</span>
    <div class="char-tools"><button type="button" class="char-tool" data-pick-char="${esc(key)}" data-pick-book="${esc(book?.title||"")}" data-pick-label="${esc(c.name)}">Change picture</button>${journal.characterPhotos?.[key]?`<button type="button" class="char-tool" data-char-reset="${esc(key)}" title="Use automatic picture">Reset</button>`:""}</div>
   </div>
   <div class="char-info"><strong>${esc(c.name)}</strong>${book?`<button type="button" class="char-book" data-id="${ids.get(book)}">${esc(c.book)}</button>`:`<small>${esc(c.book)}</small>`}</div>
@@ -1275,7 +1306,7 @@ function charactersView(){
  const pick=spreader();
  const best=groups.filter(g=>!g.worst), worst=groups.filter(g=>g.worst);
  const hall=(gs,title,sub,cls)=>gs.length?`<div class="hall ${cls}"><div class="hall-head"><h3>${title}</h3><p class="muted small">${sub}</p></div>${gs.map(g=>`<div class="char-group"><h4>${esc(g.title)}</h4>${g.items.length?`<div class="char-grid">${g.items.map(c=>characterCard(c,g.worst,pick(findBook(c.book)))).join("")}</div>`:'<p class="muted small">Nobody here yet.</p>'}</div>`).join("")}</div>`:"";
- const body=hall(best,"Hall of Fame","The characters who carried their stories.","fame")+hall(worst,"Hall of Shame","The ones you could have done without.","shame")+`<p class="muted small char-note">Character art is linked from fan wikis and DeviantArt (Carl by Content Office, Donut by Mashermello, Jonathan Sims by otterty, Koh Hansu by Vilenchik); everyone else uses a cover from your diary. Hover a card and choose “Change picture” to pick another cover or upload your own.</p>`;
+ const body=hall(best,"Hall of Fame","The characters who carried their stories.","fame")+hall(worst,"Hall of Shame","The ones you could have done without.","shame")+`<p class="muted small char-note">Character art is linked from fan wikis and DeviantArt (Carl by Content Office, Donut by Mashermello, Jonathan Sims by otterty, Koh Hansu by Vilenchik); everyone else uses a cover from your diary. Use “Change picture” on a card to pick another cover or upload your own.</p>`;
  return listSection("Main C","Characters","",body);
 }
 function yearlyView(){
@@ -1320,17 +1351,18 @@ function trackerBlock(b){
  const hasStories=b.segs.some(s=>s.story);
  const highlights=hasStories?best.slice(0,3).map(i=>`${esc(i.label)} <b>${fmtRating(i.rating)}</b>`).join(" · "):"";
  return `<article class="tracker">
-  <header class="tracker-head">${clickable(book,media(book,b.title,"tracker-cover"),"tracker-cover-link")}<div><h3>${esc(b.title)}</h3><p class="muted small">${allRated.length} rated · ${started}/${b.segs.length} ${hasStories?"collections":"parts"} started</p></div><span class="tracker-avg" style="--c:${ratingColor(mean(allRated.map(i=>i.rating)))}">${fmtRating(mean(allRated.map(i=>i.rating)))}<em>avg</em></span></header>
+  <header class="tracker-head">${clickable(book,media(book,b.title,"tracker-cover"),"tracker-cover-link")}<div><h3>${esc(b.title)}</h3><p class="muted small">${allRated.length} rated · ${started}/${b.segs.length} ${hasStories?"collections":"parts"} started</p></div><span class="tracker-avg" style="--c:${ratingInk(mean(allRated.map(i=>i.rating)))}">${fmtRating(mean(allRated.map(i=>i.rating)))}<em>avg</em></span></header>
   <div class="tracker-progress" aria-hidden="true"><i style="width:${b.segs.length?started/b.segs.length*100:0}%"></i></div>
   <div class="segments">${b.segs.map(s=>{
    const avg=mean(s.items.map(i=>i.rating)), any=s.items.some(i=>i.rating!=null);
-   return `<div class="segment ${any?"":"todo"}"><span class="seg-name">${esc(s.name)}</span><span class="heat">${s.items.length?s.items.map(i=>`<i style="background:${ratingColor(i.rating)}" title="${esc(i.label)}: ${i.rating==null?"not rated":fmtRating(i.rating)}"></i>`).join(""):'<em>Not started</em>'}</span><b class="seg-avg" style="--c:${ratingColor(avg)}">${any?fmtRating(avg):"—"}</b></div>`;
+   return `<div class="segment ${any?"":"todo"}"><span class="seg-name">${esc(s.name)}</span><span class="heat">${s.items.length?s.items.map(i=>`<i style="background:${ratingColor(i.rating)}" title="${esc(i.label)}: ${i.rating==null?"not rated":fmtRating(i.rating)}"></i>`).join(""):'<em>Not started</em>'}</span><b class="seg-avg" style="--c:${ratingInk(avg)}">${any?fmtRating(avg):"—"}</b></div>`;
   }).join("")}</div>
+  <p class="heat-pick small" aria-live="polite"></p>
   ${highlights?`<p class="tracker-highlights small"><span class="muted">Highlights:</span> ${highlights}</p>`:""}
  </article>`;
 }
 function trackersView(){
- const legend=`<div class="heat-legend small muted"><span>Each square is one ${"chapter, episode or story"} — hover for details.</span><span class="legend-scale">1 ${[1,3,5,7,8,9,10].map(r=>`<i style="background:${ratingColor(r)}"></i>`).join("")} 10</span></div>`;
+ const legend=`<div class="heat-legend small muted"><span>Each square is one ${"chapter, episode or story"} — tap one for details.</span><span class="legend-scale">1 ${[1,3,5,7,8,9,10].map(r=>`<i style="background:${ratingColor(r)}"></i>`).join("")} 10</span></div>`;
  return legend+trackerSheets.filter(n=>sheets[n]).map(n=>{
   const blocks=parseTracker(n,sheets[n]);
   return listSection(n,n,"",`<div class="tracker-grid">${blocks.map(trackerBlock).join("")||'<p class="muted">Nothing tracked yet.</p>'}</div>`);
@@ -1675,7 +1707,7 @@ function seriesStatsRaw(){
   const ownRead=new Set(numbered).size+done.filter(b=>isNaN(parseFloat(b.seriesNumber))).length;
   const read=Math.max(ownRead,Number(tbr?.[2])||0);
   let total=Number(info.total)||Number(tbr?.[1])||Number(base.seriesTotals?.[name])||null;
-  if(total&&read>total&&!info.total) total=null;
+  if(total&&read>total&&!info.total) total=numbered.length===done.length&&new Set(numbered.filter(Number.isInteger)).size>=total?read:null;
   let trend=null;
   if(rated.length>=3){ const half=Math.floor(rated.length/2); const a=mean(rated.slice(0,half).map(b=>b.rating)), z=mean(rated.slice(-half).map(b=>b.rating)); trend=Math.round((z-a)*10)/10; }
   let next=info.next||"";
@@ -1683,7 +1715,7 @@ function seriesStatsRaw(){
    const ints=new Set(numbered.filter(Number.isInteger));
    let n=null;
    if(read>ownRead) n=read+1;
-   else if(ints.size){ n=Math.min(...ints)<=1?1:Math.max(...ints)+1; while(ints.has(n)) n++; n+=done.filter(b=>isNaN(parseFloat(b.seriesNumber))).length; }
+   else if(ints.size){ n=Math.min(...ints)<=1?1:Math.max(...ints)+1; while(ints.has(n)) n++; }
    else if(read) n=read+1;
    if(n&&(!total||n<=total)){
     const want=wantList().find(w=>w.series&&seriesMatch(w.series,name)&&parseFloat(w.seriesNumber)===n);
@@ -1705,7 +1737,7 @@ function seriesCard(s){
   ${seriesBtn(s.name,media({images:s.image?[s.image]:[]},s.name,"series-img"),"series-cover")}
   <div class="series-body"><h3>${seriesBtn(s.name,esc(s.name),"series-title")}</h3><small class="muted">${esc(s.authors.join(" & ")||"")}</small>
    <div class="series-progress"><span class="bar" aria-hidden="true"><i style="width:${s.total?pct:0}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""} read${s.complete?" · complete":""}</span></div>
-   <div class="series-rate"><b style="color:${s.avg==null?"var(--muted)":ratingColor(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>avg</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
+   <div class="series-rate"><b style="color:${ratingInk(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>avg</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
    ${s.reading.length?`<p class="series-next"><span class="tag-inline">Reading</span> ${esc(s.reading[0].title)}</p>`:s.complete?"":`<p class="series-next"><span class="muted">Up next:</span> ${s.next?esc(s.next):'<span class="muted">not set</span>'}</p>`}
    ${editing?`<form class="series-edit" data-series-form="${esc(s.name)}"><label>Next book<input name="next" maxlength="200" value="${esc(s.nextSet?s.next:"")}" placeholder="Title of the next book"></label><label>Books in series<input name="total" type="number" min="1" max="999" value="${esc(journal.seriesInfo?.[s.name]?.total??"")}" placeholder="${esc(s.total??"")}"></label><div class="actions"><button class="btn small primary">Save</button><button type="button" class="btn small" data-series-cancel>Cancel</button></div></form>`
    :`<button type="button" class="btn small ghost" data-series-edit="${esc(s.name)}">Set next / total</button>`}
@@ -1792,11 +1824,11 @@ function showSeries(name){
  document.querySelector("#review").innerHTML=`<div class="review-head series-head">${media({images:s.image?[s.image]:[]},s.name,"series-dlg-cover")}<div><span class="eyebrow">Series · ${status}</span><h2 id="detail-title">${esc(s.name)}</h2>
   <p class="muted">${s.authors.map(a=>`<a class="author-link" href="${authorHref(a)}">${esc(a)}</a>`).join(" & ")}</p>
   <div class="series-progress"><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""} read</span></div>
-  <div class="series-rate"><b style="color:${s.avg==null?"var(--muted)":ratingColor(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>your average</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
+  <div class="series-rate"><b style="color:${ratingInk(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>your average</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
   ${!s.complete&&!s.reading.length&&s.next?`<p class="series-next"><span class="muted">Up next:</span> ${esc(s.next)}</p>`:""}
  </div></div>
  ${s.sj?.body?.length?`<div class="review-body">${s.sj.body.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
- <section>${heading(`Books you’ve logged · ${books.length}`)}<ol class="series-books ${seriesEditOpen?"editing":""}">${books.map(b=>`<li><button type="button" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span class="sb-no">${num(b)!=null?"#"+num(b):""}</span><span class="rank-name"><strong>${esc(b.title)}</strong><small>${esc(isReading(b)?"Reading now":finishDate(b)?date(finishDate(b)):b.dateLabel||"")}</small></span><b style="color:${ratingColor(b.rating)}">${b.rating==null?"—":fmtRating(b.rating)}</b></button>${seriesEditOpen?`<span class="sb-edit"><input type="number" min="0" max="9999" step="0.1" value="${esc(b.seriesNumber??"")}" placeholder="#" aria-label="Number of ${esc(b.title)} in the series" data-series-num="${ids.get(b)}"><button type="button" class="btn small ghost" data-series-unlink="${ids.get(b)}" title="Take this book out of the series">Remove</button></span>`:""}</li>`).join("")}</ol>${seriesEditTools(s)}</section>
+ <section>${heading(`Books you’ve logged · ${books.length}`)}<ol class="series-books ${seriesEditOpen?"editing":""}">${books.map(b=>`<li><button type="button" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span class="sb-no">${num(b)!=null?"#"+num(b):""}</span><span class="rank-name"><strong>${esc(b.title)}</strong><small>${esc(isReading(b)?"Reading now":finishDate(b)?date(finishDate(b)):b.dateLabel||"")}</small></span><b style="color:${ratingInk(b.rating)}">${b.rating==null?"—":fmtRating(b.rating)}</b></button>${seriesEditOpen?`<span class="sb-edit"><input type="number" min="0" max="9999" step="0.1" value="${esc(b.seriesNumber??"")}" placeholder="#" aria-label="Number of ${esc(b.title)} in the series" data-series-num="${ids.get(b)}"><button type="button" class="btn small ghost" data-series-unlink="${ids.get(b)}" title="Take this book out of the series">Remove</button></span>`:""}</li>`).join("")}</ol>${seriesEditTools(s)}</section>
  ${wants.length?`<section>${heading("On your want-to-read list")}<ol class="series-books">${wants.map(w=>`<li><div class="sb-want">${media(w,w.title,"row-cover")}<span class="sb-no">${w.seriesNumber?"#"+esc(w.seriesNumber):""}</span><span class="rank-name"><strong>${esc(w.title)}</strong><small>${esc(w.pages?w.pages+" pages":"")}</small></span><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button></div></li>`).join("")}</ol></section>`:""}
  ${s.sj?`<p class="small"><button type="button" class="btn small ghost" data-series-journal="${ids.get(s.sj)}">Open the series journal entry</button></p>`:""}`;
  openDialog(dialog);
@@ -1908,7 +1940,7 @@ function backlogRow(s){
  return `<li class="bl-row">
   ${s.sheetOnly||s.planned?(open?`<button type="button" class="tbr-name" data-id="${ids.get(open)}">${ident}</button>`:`<span class="tbr-name">${ident}</span>`):seriesBtn(s.name,ident,"tbr-name")}
   <span class="bl-mid">${s.planned?`<span class="muted small">First up: ${esc(s.want.title)}</span>`:`<span class="mini-progress"><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""}${s.planned||s.read?" read":" books"}</span></span>`}${nextLine&&!s.planned?`<small class="bl-next">${nextLine}</small>`:""}</span>
-  <span class="tbr-meta"><small>${s.avg!=null?"Your avg":"Expect"}</small><b style="color:${ratingColor(s.avg??s.expect)}">${s.avg!=null?fmtRating(s.avg):s.expect!=null?fmtRating(s.expect):"—"}</b></span>
+  <span class="tbr-meta"><small>${s.avg!=null?"Your avg":"Expect"}</small><b style="color:${ratingInk(s.avg??s.expect)}">${s.avg!=null?fmtRating(s.avg):s.expect!=null?fmtRating(s.expect):"—"}</b></span>
   <span class="bl-actions">${s.planned?`<button type="button" class="btn small primary" data-want-start="${esc(s.want.id)}">Start</button>`
    :s.sheetOnly?`<button type="button" class="btn small ghost" data-plan-edit="${esc(s.name)}">Edit</button>`:`<button type="button" class="btn small ghost" data-series-edit="${esc(s.name)}" title="Set the next book or how many books the series has">Edit</button><button type="button" class="btn small ghost" data-bl-mark="done" data-bl-name="${esc(s.name)}" title="You’re done with this series">Finished</button><button type="button" class="btn small ghost" data-bl-mark="dropped" data-bl-name="${esc(s.name)}" title="Not continuing">Drop</button>`}</span>
   ${s.sheetOnly&&planEditing===s.name?`<div class="bl-edit">${planForm(s)}</div>`:""}
@@ -2022,7 +2054,7 @@ function spinPool(){
 function spinCardHtml(p){
  if(!p) return '<p class="muted">Nothing matches this filter.</p>';
  const book=p.want||findBook(p.name);
- return `${media(book,p.name,"spin-cover")}<div><span class="eyebrow">${p.want?"From your want-to-read list":p.read?"Pick up where you left off":"Start something new"}</span><h3>${esc(p.name)}</h3><p class="muted">${[book?.author,p.want?.pages?p.want.pages+" pages":"",p.total?`${p.read} of ${p.total} read`:p.read?`${p.read} read`:"",p.expect!=null?`you expect ${fmtRating(p.expect)}/10`:""].filter(Boolean).map(esc).join(" · ")}</p>${p.next?`<p>Next: <strong>${esc(p.next)}</strong></p>`:""}${p.want?`<button type="button" class="btn small primary" data-want-start="${esc(p.want.id)}">Start reading</button>`:""}</div>`;
+ return `${media(book,p.name,"spin-cover")}<div><span class="eyebrow">${p.want?"From your want-to-read list":p.read?"Pick up where you left off":"Start something new"}</span><h3>${esc(p.name)}</h3><p class="muted">${[book?.author,p.want?.pages?p.want.pages+" pages":"",p.total?`${p.read} of ${p.total} read`:p.read?`${p.read} read`:"",p.expect!=null?`you expect ${fmtRating(p.expect)}/10`:""].filter(Boolean).map(esc).join(" · ")}</p>${p.next?`<p>Next: <strong>${esc(p.next)}</strong></p>`:""}${p.want?`<button type="button" class="btn small primary" data-want-start="${esc(p.want.id)}">Start reading</button>`:seriesStats().some(s=>s.name===p.name||seriesMatch(s.name,p.name))?`<button type="button" class="btn small" data-series-open="${esc(p.name)}">Open the series</button>`:""}</div>`;
 }
 function spinSection(){
  const pool=spinPool();
@@ -2049,7 +2081,7 @@ function expectationPanel(yearFilter=null){
  if(!items.length) return `<div class="panel"><h2>Expectation vs. reality</h2><p class="muted">Add an “Expected rating” in an entry’s editor before you read it — once you rate it, you’ll see whether it beat your expectations. Your To Read list’s expectation and rating columns count too.</p></div>`;
  const beat=items.filter(i=>i.diff>0).length, avg=mean(items.map(i=>i.diff));
  const byAuthor=[...items.reduce((m,i)=>{ for(const a of splitAuthors(i.author)){ const v=m.get(a)||[]; v.push(i.diff); m.set(a,v);} return m; },new Map())].map(([a,ds])=>[a,mean(ds),ds.length]).sort((x,y)=>y[1]-x[1]);
- const row=i=>`<li>${clickable(i.book,`<span class="exp-name"><strong>${esc(i.name)}</strong><small>${esc(i.kind==="Series"?"Series":i.author)}</small></span><span class="exp-vals">expected ${fmtRating(i.expect)} → <b style="color:${ratingColor(i.rating)}">${fmtRating(i.rating)}</b></span>${diffBadge(i.diff)}`,"exp-row")}</li>`;
+ const row=i=>`<li>${clickable(i.book,`<span class="exp-name"><strong>${esc(i.name)}</strong><small>${esc(i.kind==="Series"?"Series":i.author)}</small></span><span class="exp-vals">expected ${fmtRating(i.expect)} → <b style="color:${ratingInk(i.rating)}">${fmtRating(i.rating)}</b></span>${diffBadge(i.diff)}`,"exp-row")}</li>`;
  return `<div class="panel exp-panel"><h2>Expectation vs. reality</h2><p class="exp-summary"><strong>${beat}</strong> of ${items.length} beat your expectations · average ${avg>=0?"+":""}${fmtRating(avg)}</p>
   <ol class="exp-list">${items.slice(0,5).map(row).join("")}</ol>${items.length>5?`<details><summary class="small">Show all ${items.length}</summary><ol class="exp-list">${items.slice(5).map(row).join("")}</ol></details>`:""}
   ${byAuthor.length>1?`<p class="small muted exp-authors">${byAuthor[0][1]>0?`Most pleasant surprises: <b>${esc(byAuthor[0][0])}</b> (${diffBadge(Math.round(byAuthor[0][1]*10)/10)})`:""}${byAuthor.at(-1)[1]<0?` · Most letdowns: <b>${esc(byAuthor.at(-1)[0])}</b> (${diffBadge(Math.round(byAuthor.at(-1)[1]*10)/10)})`:""}</p>`:""}</div>`;
@@ -2066,7 +2098,8 @@ let pendingTag="";
 function rereadPanel(){
  const rs=entries.flatMap(b=>rereadsOf(b).map(r=>({b,...r}))).sort((a,c)=>String(c.end||c.start||"").localeCompare(String(a.end||a.start||"")));
  if(!rs.length) return "";
- return `<div class="panel"><h2>Rereads</h2>${rs.slice(0,6).map(r=>`<div class="reread-row">${clickable(r.b,`<strong>${esc(r.b.title)}</strong><small>${r.end?fmtDay(r.end)+" "+r.end.slice(0,4):"undated"}</small>`,"reread-link")}<span>${fmtRating(r.b.rating)} → <b style="color:${ratingColor(r.rating)}">${fmtRating(r.rating)}</b> ${r.rating!=null&&r.b.rating!=null?diffBadge(Math.round((r.rating-r.b.rating)*10)/10):""}</span></div>`).join("")}</div>`;
+ const undated=rs.filter(r=>!r.end&&!r.start&&r.rating==null).length;
+ return `<div class="panel"><h2>Rereads</h2>${rs.filter(r=>r.end||r.start||r.rating!=null).slice(0,6).map(r=>`<div class="reread-row">${clickable(r.b,`<strong>${esc(r.b.title)}</strong><small>${r.end?fmtDay(r.end)+" "+r.end.slice(0,4):"undated"}</small>`,"reread-link")}<span>${r.rating==null?`<small class="muted">not rated again</small>`:`${fmtRating(r.b.rating)} → <b style="color:${ratingInk(r.rating)}">${fmtRating(r.rating)}</b>`} ${r.rating!=null&&r.b.rating!=null?diffBadge(Math.round((r.rating-r.b.rating)*10)/10):""}</span></div>`).join("")}${undated?`<p class="muted small">${undated} earlier read${undated===1?"":"s"} without a date.</p>`:""}</div>`;
 }
 /* ----- year in review ----- */
 let yirYear=null;
@@ -2092,10 +2125,26 @@ function calendarHeatmap(y){
  const finDays=days.filter(d=>d.fin.length).length, stDays=days.filter(d=>d.st.length).length;
  const cls=d=>d.fin.length?"fin":d.st.length?"st":d.on.length?"on":"";
  const tip=d=>[fmtDay(d.iso), d.fin.length?"Finished: "+d.fin.map(b=>b.title).join(", "):"", d.st.length?"Started: "+d.st.map(b=>b.title).join(", "):"", !d.fin.length&&!d.st.length&&d.on.length?"Reading: "+d.on.map(b=>b.title).slice(0,4).join(", ")+(d.on.length>4?"…":""):""].filter(Boolean).join(" — ");
- const cells=[...Array(lead).fill('<i class="cal-pad"></i>'),...days.map(d=>`<i class="cal-day ${cls(d)}" title="${esc(tip(d))}"></i>`)];
+ const cells=[...Array(lead).fill('<i class="cal-pad"></i>'),...days.map(d=>`<i class="cal-day ${cls(d)}" title="${esc(tip(d))}" data-day="${d.iso}"></i>`)];
+ calendarDays=new Map(days.map(d=>[d.iso,d]));
  const monthLabels=monthNames.map((mn,i)=>{const first=new Date(Date.UTC(y,i,1)); const idx=Math.floor((lead+(first-start)/864e5)/7); return `<span style="grid-column:${idx+1}">${mn}</span>`;}).join("");
- return `<div class="panel cal-panel"><h2>Reading calendar</h2><p class="muted small">${finDays} finishing day${finDays===1?"":"s"} and ${stDays} day${stDays===1?"":"s"} you started something. Hover a square to see what you were reading.</p><div class="scroll"><div class="cal"><div class="cal-months">${monthLabels}</div><div class="cal-grid">${cells.join("")}</div></div></div><div class="cal-legend small muted"><i class="cal-day"></i> nothing logged <i class="cal-day on"></i> reading <i class="cal-day st"></i> started <i class="cal-day fin"></i> finished</div></div>`;
+ return `<div class="panel cal-panel"><h2>Reading calendar</h2><p class="muted small">${finDays} finishing day${finDays===1?"":"s"} and ${stDays} day${stDays===1?"":"s"} you started something. Tap a square to see what you were reading.</p><div class="scroll"><div class="cal"><div class="cal-months">${monthLabels}</div><div class="cal-grid">${cells.join("")}</div></div></div><div class="cal-legend small muted"><i class="cal-day"></i> nothing logged <i class="cal-day on"></i> reading <i class="cal-day st"></i> started <i class="cal-day fin"></i> finished</div><div class="cal-pick" aria-live="polite"></div></div>`;
 }
+let calendarDays=new Map();
+document.addEventListener("click",event=>{
+ const cell=event.target.closest?.("[data-day]"), d=cell&&calendarDays.get(cell.dataset.day); if(!d) return;
+ const panel=cell.closest(".cal-panel");
+ panel.querySelectorAll(".cal-day.picked").forEach(c=>c.classList.remove("picked")); cell.classList.add("picked");
+ const kinds=[["Finished",d.fin],["Started",d.st.filter(b=>!d.fin.includes(b))],["Reading",d.on.filter(b=>!d.fin.includes(b)&&!d.st.includes(b))]];
+ panel.querySelector(".cal-pick").innerHTML=`<p class="muted small">${fmtDay(d.iso)}${d.on.length||d.fin.length||d.st.length?"":" · nothing logged"}</p>`+kinds.flatMap(([kind,list])=>list.map(b=>`<button type="button" class="otd-row" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span><strong>${esc(b.title)}</strong><small>${kind}</small></span></button>`)).join("");
+});
+/* trackers: tap a square to read what it stands for */
+document.addEventListener("click",event=>{
+ const cell=event.target.closest?.(".heat i[title]"); if(!cell) return;
+ const block=cell.closest(".tracker"), line=block.querySelector(".heat-pick");
+ block.querySelectorAll(".heat i.picked").forEach(c=>c.classList.remove("picked")); cell.classList.add("picked");
+ line.textContent=`${cell.closest(".segment").querySelector(".seg-name").textContent} · ${cell.title}`;
+});
 function yearInReview(){
  const ys=[...new Set([...years,thisYear])].sort((a,b)=>b-a);
  if(!yirYear||!ys.includes(yirYear)) yirYear=ys.find(y=>finishedIn(y).length)||thisYear;
@@ -2109,15 +2158,15 @@ function yearInReview(){
  const rereads=entries.flatMap(b=>rereadsOf(b).filter(r=>(r.end||"").startsWith(String(y))).map(r=>({b,...r})));
  const perfect=rated.filter(b=>b.rating===10).length;
  const delta=avg!=null&&prev!=null?Math.round((avg-prev)*10)/10:null;
- const feature=(label,b,note)=>b?`<button type="button" class="yir-feature" data-id="${ids.get(b)}">${media(b,b.title,"yir-cover")}<span><span class="eyebrow">${label}</span><strong>${esc(b.title)}</strong><small>${esc([b.author,b.kind].filter(Boolean).join(" · "))}</small><span class="yir-score" style="color:${ratingColor(b.rating)}">${fmtRating(b.rating)}<em>/10</em></span>${note?`<small class="muted">${esc(note)}</small>`:""}</span></button>`:"";
- const stat=(label,item,sub)=>item?`<div class="panel yir-stat"><span class="eyebrow">${label}</span><strong>${esc(item[0])}</strong><small class="muted">${esc(sub(item))}</small></div>`:"";
+ const feature=(label,b,note)=>b?`<button type="button" class="yir-feature" data-id="${ids.get(b)}">${media(b,b.title,"yir-cover")}<span><span class="eyebrow">${label}</span><strong>${esc(b.title)}</strong><small>${esc([b.author,b.kind].filter(Boolean).join(" · "))}</small><span class="yir-score" style="color:${ratingInk(b.rating)}">${fmtRating(b.rating)}<em>/10</em></span>${note?`<small class="muted">${esc(note)}</small>`:""}</span></button>`:"";
+ const stat=(label,item,sub,link)=>item?`<${link?`button type="button" ${link(item[0])}`:"div"} class="panel yir-stat"><span class="eyebrow">${label}</span><strong>${esc(item[0])}</strong><small class="muted">${esc(sub(item))}</small></${link?"button":"div"}>`:"";
  const months=monthNames.map((m,i)=>{ const bs=fin.filter(b=>b.end&&Number(b.end.slice(5,7))===i+1); return `<div class="yir-month ${bs.length?"":"empty"}"><span>${m}</span><div>${bs.map(b=>`<button type="button" data-id="${ids.get(b)}" title="${esc(b.title)}">${media(b,b.title,"tl-cover")}</button>`).join("")}</div></div>`; }).join("");
  const undated=fin.filter(b=>!b.end).length;
  main.innerHTML=`<div class="yir-hero"><div><span class="eyebrow">Year in review</span><h1>${y} in books</h1><p class="yir-lede">${fin.length?`You finished <strong>${fin.length}</strong> ${fin.length===1?"entry":"books, comics and audio dramas"}${avg!=null?`, rating them <strong>${fmtRating(avg)}</strong> on average`:""}${delta!=null?` — ${delta>0?`${fmtRating(delta)} higher than`:delta<0?`${fmtRating(-delta)} lower than`:"the same as"} ${y-1}`:""}.`:"Nothing finished this year yet — the page fills in as you read."}</p></div>
   <div class="sub-chips" role="group" aria-label="Year">${ys.map(v=>`<button type="button" class="chip ${v===y?"active":""}" aria-pressed="${v===y}" data-yir="${v}">${v}</button>`).join("")}</div></div>
  ${metrics([[fin.length,"Finished"],[avg==null?"—":fmtRating(avg)+"/10","Average rating"],[perfect,"Perfect 10s"],[rereads.length,"Rereads"]])}
- ${fin.length?`<div class="yir-features">${feature("Book of the year",best,yearly?.items?.length?"Top of your yearly list":"")}${worst&&worst!==best?feature("The one that missed",worst,""):""}</div>
- <div class="yir-stats">${stat("Top author",topAuthor,i=>`${i[1].length} finished · avg ${fmtRating(mean(i[1].map(b=>b.rating)))}`)}${stat("Series you binged",topSeries,i=>`${i[1].length} entries this year`)}${stat("Favourite format",topFormat,i=>`${i[1].length} of ${fin.length} finished`)}</div>
+ ${fin.length?`<div class="yir-features">${feature("Book of the year",best,pos(best)===0?"Top of your yearly list":"")}${worst&&worst!==best?feature("The one that missed",worst,""):""}</div>
+ <div class="yir-stats">${stat("Top author",topAuthor,i=>`${i[1].length} finished · avg ${fmtRating(mean(i[1].map(b=>b.rating)))}`,n=>`data-go="${esc(authorHref(n))}"`)}${stat("Series you binged",topSeries,i=>`${i[1].length} ${i[1].length===1?"entry":"entries"} this year`,n=>`data-series-open="${esc(n)}"`)}${stat("Favourite format",topFormat,i=>`${i[1].length} of ${fin.length} finished`)}</div>
  <section>${heading("Month by month")}<div class="scroll"><div class="yir-months">${months}</div></div>${undated?`<p class="muted small">${undated} finished without a date ${undated===1?"isn’t":"aren’t"} shown here.</p>`:""}</section>`:""}
  <section>${calendarHeatmap(y)}</section>
  <div class="columns">${moodPanel(fin)}${expectationPanel(y)}</div>`;
@@ -2141,9 +2190,10 @@ let rereadFormFor=null;
 function detailExtras(book){
  if(series.includes(book)) return "";
  const rr=rereadsOf(book), qs=quotesOf(book);
- const first=`<li><span>First read${book.end?` · ${fmtDay(book.end)} ${book.end.slice(0,4)}`:book.dateLabel?` · ${esc(book.dateLabel)}`:""}</span><b style="color:${ratingColor(book.rating)}">${book.rating==null?"unrated":fmtRating(book.rating)+"/10"}</b></li>`;
- const reads=rr.map((r,i)=>`<li><span>Reread ${i+1}${r.end?` · ${fmtDay(r.end)} ${r.end.slice(0,4)}`:""}${r.note?`<small class="muted"> — ${esc(r.note)}</small>`:""}</span><b style="color:${ratingColor(r.rating)}">${r.rating==null?"unrated":fmtRating(r.rating)+"/10"}</b>${r.rating!=null&&book.rating!=null?diffBadge(Math.round((r.rating-book.rating)*10)/10):""}<button type="button" class="icon del" data-reread-del="${i}" aria-label="Remove reread ${i+1}">×</button></li>`).join("");
- return `<section class="detail-extra"><h3>Reads</h3><ul class="reads">${first}${reads}</ul>
+ const isEarlier=r=>/^earlier read/i.test(r.note||"")&&!r.end, later=rr.filter(r=>!isEarlier(r));
+ const first=`<li><span>${later.length<rr.length?"Latest read":"First read"}${book.end?` · ${fmtDay(book.end)} ${book.end.slice(0,4)}`:book.dateLabel?` · ${esc(book.dateLabel)}`:""}</span><b style="color:${ratingInk(book.rating)}">${book.rating==null?"unrated":fmtRating(book.rating)+"/10"}</b></li>`;
+ const reads=rr.map((r,i)=>`<li><span>${isEarlier(r)?"Earlier read":`Reread ${later.indexOf(r)+1}`}${r.end?` · ${fmtDay(r.end)} ${r.end.slice(0,4)}`:""}${r.note&&!isEarlier(r)?`<small class="muted"> — ${esc(r.note)}</small>`:""}</span><b style="color:${ratingInk(r.rating)}">${r.rating==null?"unrated":fmtRating(r.rating)+"/10"}</b>${r.rating!=null&&book.rating!=null?diffBadge(Math.round((r.rating-book.rating)*10)/10):""}<button type="button" class="icon del" data-reread-del="${i}" aria-label="Remove this read">×</button></li>`);
+ return `<section class="detail-extra"><h3>Reads</h3><ul class="reads">${reads.filter((_,i)=>isEarlier(rr[i])).join("")}${first}${reads.filter((_,i)=>!isEarlier(rr[i])).join("")}</ul>
   ${rereadFormFor===book.title?`<form class="reread-form editor" data-reread-form><label>Started<input type="date" name="start"></label><label>Finished<input type="date" name="end" value="${todayISO()}"></label><label>Rating this time<input type="number" name="rating" min="1" max="10" step="0.1" placeholder="Unrated"></label><label class="wide">What changed? (optional)<input name="note" maxlength="240"></label><div class="actions wide"><button class="btn small primary">Save reread</button><button type="button" class="btn small" data-reread-cancel>Cancel</button></div></form>`:`<button type="button" class="btn small" data-reread-open>↻ Log a reread</button>`}</section>
  <section class="detail-extra"><h3>Quotes</h3>${qs.length?`<ul class="detail-quotes">${qs.map((q,i)=>`<li><blockquote>${esc(q.text)}</blockquote>${q.page?`<small class="muted">p. ${esc(q.page)}</small>`:""}<button type="button" class="icon del" data-quote-del="${i}" aria-label="Remove quote">×</button></li>`).join("")}</ul>`:""}
   <form class="quote-form" data-quote-form><textarea name="text" rows="2" maxlength="1200" placeholder="Add a line you want to keep…" aria-label="Quote"></textarea><input name="page" maxlength="12" placeholder="Page" aria-label="Page"><button class="btn small primary">Add a quote</button></form></section>`;
@@ -2217,7 +2267,7 @@ function showBook(book,{journalEntry=false}={}){
  ${tagChips(book)}
  <div class="review-body">${(book.body||[]).map(p=>`<p>${esc(p)}</p>`).join("")||'<p class="muted">No written review in the journal.</p>'}</div>
  ${detailExtras(book)}
- ${(book.images||[]).slice(1).map(src=>`<img class="review-art" src="${esc(src)}" alt="Illustration from the journal" loading="lazy">`).join("")}
+ ${(book.images||[]).slice(1).map(src=>`<img class="review-art" src="${esc(src)}" alt="Illustration from the journal" loading="lazy" onerror="this.remove()">`).join("")}
  ${related.length?`<section>${heading("Entries in this series")}<div class="rows">${related.map(entry).join("")}</div></section>`:""}`;
  openDialog(dialog);
  dialog.scrollTop=same?keep:0;
@@ -2282,8 +2332,8 @@ document.addEventListener("click",e=>{ if(e.target.closest("[data-more-open]")) 
 function render(){
  stopProgressive();
  let route = decodeURIComponent(location.hash.slice(1));
- if(route==="lists"){ history.replaceState(null,"","#hall-of-fame"); route="hall-of-fame"; }
- if(route==="backup"){ history.replaceState(null,"","#profile"); route="profile"; setTimeout(()=>window.openBackup?.(),0); }
+ if(route==="lists"){ history.replaceState(history.state,"","#hall-of-fame"); route="hall-of-fame"; }
+ if(route==="backup"){ history.replaceState(history.state,"","#profile"); route="profile"; setTimeout(()=>window.openBackup?.(),0); }
  const authorRoute = route.startsWith("author/") ? route.slice(7) : null;
  const current = authorRoute!==null ? "Authors" : tabs.find(t=>slug(t)===route)||"Profile";
  nav.innerHTML=tabs.map(t=>`<a href="#${slug(t)}" class="${NAV_MAIN.includes(t)?"":"nav-extra"}" ${t===current?'aria-current="page"':""} aria-label="${t}">${navIcon(t)}<span class="nav-long">${t}</span><span class="nav-short">${NAV_SHORT[t]||t}</span></a>`).join("")
@@ -2298,8 +2348,11 @@ function render(){
  else if(current==="Book Search") window.renderBookSearch?.();
  else main.innerHTML = ({Profile:profile,Statistics:statistics,"To Read":tbr})[current]();
 }
-document.addEventListener("change",event=>{
- if(event.target.id==="stats-year"){ statsYear=event.target.value; if(statsYear) yearPick=String(statsYear); main.innerHTML=statistics(); }
+function showStatsYear(value){ statsYear=value; if(statsYear) yearPick=String(statsYear); main.innerHTML=statistics(); }
+document.addEventListener("change",event=>{ if(event.target.id==="stats-year") showStatsYear(event.target.value); });
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-stats-year],[data-go]"); if(!b) return;
+ if(b.dataset.go) go(b.dataset.go); else { showStatsYear(b.dataset.statsYear); window.scrollTo(0,0); }
 });
 document.addEventListener("submit",event=>{
  const form=event.target.closest(".goal-form");
@@ -2351,6 +2404,7 @@ const newVisit=()=>{ visit=Date.now().toString(36)+visits.size; history.replaceS
 if(!visit) newVisit();
 window.addEventListener("scroll",()=>{ visitY=window.scrollY; },{passive:true});
 window.addEventListener("hashchange",()=>{
+ if(listEditChanged()){ if(!confirm("You have unsaved changes in this list. Leave without saving?")){ history.pushState({visit},"",shownHash||"#profile"); return; } le=null; sheetDraft=null; }
  visits.set(visit,{y:visitY,filters:listFilters});
  openDialogs().forEach(d=>d.close());
  shownHash=location.hash;
@@ -2372,7 +2426,7 @@ document.addEventListener("click",event=>{
  if(confirm("You have unsaved changes in this list. Leave without saving?")){ le=null; sheetDraft=null; } else { event.preventDefault(); event.stopImmediatePropagation(); }
 },true);
 window.addEventListener("beforeunload",event=>{ if(listEditChanged()||(logDialog.open&&editorChanged())) event.preventDefault(); });
-render();
+render(); shownHash=location.hash;
 
 </script>
 <script>
@@ -2589,7 +2643,7 @@ function closeEditor(){
 }
 function openEditor(candidate={},existing){
  const book=existing||candidate, existingId=existing?ids.get(existing):undefined;
- editorBack=existing&&dialog.open&&detailNow()?{step:detailNow(),trail:[...trail]}:null;
+ editorBack=dialog.open&&detailNow()?{step:detailNow(),trail:[...trail]}:null;
  if(dialog.open) dialog.close();
  const seriesOptions=[...series].sort((a,b)=>a.title.localeCompare(b.title));
  document.querySelector("#log-content").innerHTML=`<h2 id="log-title">${existing?"Edit entry":"Add to diary"}</h2>
@@ -2712,7 +2766,7 @@ function openEditor(candidate={},existing){
   else {
    refreshView();
    const updated=entries.find(b=>b.title===title&&(b.author||"")===record.author)||entries.find(b=>b.title===title);
-   if(updated){ showBook(updated); if(back) trail=back.trail; }
+   if(updated){ showBook(updated); if(back) trail=existing?back.trail:[...back.trail,back.step]; }
   }
  });
  openDialog(logDialog);
@@ -3106,7 +3160,7 @@ function dataUrlBlob(url){
 function cloudBadge(){
  const b=document.getElementById("cloud-button"); if(!b) return;
  const s=Cloud.status;
- b.textContent=s==="synced"?"● Synced":s==="syncing"?"↻ Syncing…":s==="signedout"?"☁ Sign in to sync":s==="offline"?"○ Offline":s==="error"?"! Sync problem":s==="unconfigured"?"☁ Sync not set up":"☁ Sync";
+ b.textContent=s==="synced"?"● Synced":s==="syncing"?"↻ Syncing…":s==="signedout"?"☁ Sign in":s==="offline"?"○ Offline":s==="error"?"! Sync problem":s==="unconfigured"?"☁ Sync not set up":"☁ Sync";
  b.dataset.state=s;
  if(document.getElementById("cloud-dialog")?.open) renderCloudDialog();
 }
@@ -3169,7 +3223,7 @@ if("serviceWorker" in navigator && location.protocol==="https:"){
 (function () {
   if (!/^https?:$/.test(location.protocol) || /claude\.ai|claudeusercontent/.test(location.hostname)) return;
   var ME = "book";
-  var LIST = [["hub", "Media Diary", "Everything together", "../Media-Diary/", "linear-gradient(135deg,#f5b544,#a78bfa,#2dd4bf)"], ["book", "Book Diary", "Books, comics & audio dramas", "../Book-Diary/", "#f5b544"], ["game", "Video Game Diary", "Games", "../Video-Game-Diary/", "#a78bfa"], ["show", "Series Diary", "TV shows", "../Series-Diary/", "#2dd4bf"]];
+  var LIST = [["hub", "Media Diary", "Everything together", "../Media-Diary/", "linear-gradient(135deg,#f5b544,#a78bfa,#2dd4bf)"], ["book", "Book Diary", "Books, comics & audio dramas", "../Book-Diary/", "#f5b544"], ["game", "Video Game Diary", "Games", "../Video-Game-Diary/", "#a78bfa"], ["show", "Series Diary", "TV shows", "../Series-Diary/", "#2dd4bf"], ["film", "Film Diary", "Films", "../Film-Diary/", "#f472b6"]];
   var m = null, tries = 0;
   function close() { if (m) { m.parentNode && m.parentNode.removeChild(m); m = null; } }
   function mount() {
@@ -3187,7 +3241,7 @@ if("serviceWorker" in navigator && location.protocol==="https:"){
       m.innerHTML = LIST.map(function (a) { return '<a role="menuitem" href="' + a[3] + '" class="' + (a[0] === ME ? "on" : "") + '"><i style="background:' + a[4] + '"></i><span>' + a[1] + "<small>" + (a[0] === ME ? "You're here" : a[2]) + "</small></span></a>"; }).join("");
       document.body.appendChild(m);
       var r = b.getBoundingClientRect();
-      m.style.top = (r.bottom + 8) + "px"; m.style.right = Math.max(8, window.innerWidth - r.right) + "px";
+      m.style.top = (r.bottom + 8) + "px"; m.style.left = Math.max(8, Math.min(r.right, document.documentElement.clientWidth - 8) - m.offsetWidth) + "px";
     });
   }
   document.addEventListener("click", function (ev) { if (m && !m.contains(ev.target)) close(); });
