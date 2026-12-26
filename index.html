@@ -548,12 +548,18 @@ function migrateRenamedTitles(j){
 }
 function saveJournal(next){
  if(typeof bookRowId==="function") for(const b of next.books) if(!b.id) b.id=bookRowId(b);
- try { localStorage.setItem(journalKey, JSON.stringify(next)); } catch { return false; }
+ const raw=JSON.stringify(next);
+ try { localStorage.setItem(journalKey, raw); } catch { return false; }
+ journalRaw=raw;
  if(typeof noteLocalChange==="function") noteLocalChange(next);
  return true;
 }
+/* what this window last read or wrote, to notice when another window of the diary saved something */
+let journalRaw=null;
+try { journalRaw=localStorage.getItem(journalKey); } catch {}
 let journal = loadJournal();
 let entries, series, all, ids, ordered, rated, topRated, average, kinds, years, sheets;
+const idNumbers=new Map();
 const normCache=new Map();
 const norm = s => { const k=String(s ?? ""); let v=normCache.get(k); if(v===undefined){ v=k.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ""); if(normCache.size>50000) normCache.clear(); normCache.set(k,v); } return v; };
 /* results that only change when the diary changes are computed once per version */
@@ -572,15 +578,22 @@ function progressText(b){
 }
 function refreshJournal(){
  const deleted = new Set(journal.deleted);
- const baseKeys = new Set(base.entries.map(bookKey));
+ const baseKeys = new Set(base.entries.filter(b=>!deleted.has(b.title)).map(bookKey));
  entries = [
   ...base.entries.filter(b=>!deleted.has(b.title)).map(b=>{const merged={...b,...journal.edits[b.title]}; if(!merged.author && b.author) merged.author=b.author; return merged;}),
   ...journal.books.filter(b=>!baseKeys.has(bookKey(b)))
  ];
  series = [...base.series,...journal.series.filter(s=>!base.series.some(x=>x.title===s.title))];
  sheets = {...base.sheets,...journal.sheets};
- all = [...entries,...series];
- ids = new Map(all.map((book,index)=>[book,index]));
+ /* a book keeps its number for as long as the page is open, so a button can never point at a different book after a sync */
+ all = []; ids = new Map();
+ for(const book of [...entries,...series]){
+  let key=book.logged?"own|"+(book.id||[book.title,book.author||"",book.logged].join("|")):(ids.size<entries.length?"base|":"series|")+book.title;
+  let n=idNumbers.get(key);
+  while(n!==undefined && all[n]){ key+="+"; n=idNumbers.get(key); }
+  if(n===undefined){ n=idNumbers.size; idNumbers.set(key,n); }
+  all[n]=book; ids.set(book,n);
+ }
  ordered = [...entries].sort((a,b)=>(b.end||b.logged||b.start||"").localeCompare(a.end||a.logged||a.start||""));
  rated = ordered.filter(book=>book.rating!=null);
  topRated = [...rated].sort((a,b)=>b.rating-a.rating);
@@ -592,9 +605,50 @@ refreshJournal();
 const main = document.querySelector("main");
 const nav = document.querySelector("nav");
 const dialog = document.querySelector("#detail");
+const logDialog = document.querySelector("#log-book");
 const tabs = ["Profile", "Books", "Authors", "Series", "Diary", "Statistics", "Year in Review", "Hall of Fame", "To Read", "Book Search"];
 const number = n => new Intl.NumberFormat("en").format(n);
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+/* Dialogs add a step to the browser history, so Back closes them instead of leaving the page. */
+const openDialogs = () => [...document.querySelectorAll("dialog[open]")];
+let layerLeaving=false;
+function pushLayer(){ if(!layerLeaving && !history.state?.layer) history.pushState({...history.state,layer:1},""); }
+function openDialog(d){ if(!d.open) d.showModal(); pushLayer(); }
+document.addEventListener("close",()=>setTimeout(()=>{ if(!openDialogs().length && history.state?.layer && !layerLeaving){ layerLeaving=true; history.back(); } }),true);
+/* follow a link out of a dialog: the new page takes the place of the dialog's history step */
+function go(hash){
+ const same=(location.hash||"#profile")===hash;
+ if(!history.state?.layer){ if(!same) location.hash=hash; return; }
+ if(same){ openDialogs().forEach(d=>d.close()); return; }
+ history.replaceState(null,""); location.replace(hash);
+}
+document.addEventListener("click",event=>{
+ const a=event.target.closest("dialog a[href^='#']"); if(!a || event.ctrlKey || event.metaKey || event.shiftKey) return;
+ event.preventDefault(); go(decodeURI(a.getAttribute("href"))===decodeURI(location.hash)?location.hash:a.getAttribute("href"));
+},true);
+let shownHash=location.hash;
+window.addEventListener("popstate",event=>{
+ if(location.hash!==shownHash) return; /* another page: the hashchange handler takes over */
+ if(layerLeaving){ layerLeaving=false; if(openDialogs().length) pushLayer(); return; }
+ if(event.state?.layer){ if(!openDialogs().length){ layerLeaving=true; history.back(); } return; }
+ if(openDialogs().length) stepBack();
+ setTimeout(()=>{ if(openDialogs().length) pushLayer(); });
+});
+if(history.state?.layer) history.replaceState({...history.state,layer:undefined},"");
+/* Close the top dialog. A book opened from its series goes back to the series, an editor back to its book. */
+function stepBack(){
+ const d=openDialogs().at(-1); if(!d) return;
+ if(d===logDialog) closeEditor(); else if(d===dialog) closeDetail(); else d.close();
+}
+document.addEventListener("cancel",event=>{ if(event.target===dialog||event.target===logDialog){ event.preventDefault(); stepBack(); } },true);
+/* second tap confirms: for buttons that remove something */
+function confirmTap(button,label="Tap again to remove"){
+ if(button.dataset.sure) return true;
+ const was=button.innerHTML, icon=button.classList.contains("icon");
+ button.dataset.sure="1"; button.textContent=label; button.classList.add("armed"); if(icon) button.classList.add("asking");
+ setTimeout(()=>{ if(button.isConnected){ delete button.dataset.sure; button.innerHTML=was; button.classList.remove("armed","asking"); } },4000);
+ return false;
+}
 const slug = s => s.toLowerCase().replaceAll(" ", "-");
 const monthFmt=new Intl.DateTimeFormat("en",{month:"long",year:"numeric",timeZone:"UTC"});
 const dateFmt=new Intl.DateTimeFormat("en-GB",{dateStyle:"medium",timeZone:"UTC"}), dateCache=new Map();
@@ -659,30 +713,36 @@ function profile(){
 }
 const opts = (first,values) => `<option value="">${first}</option>${values.map(v=>`<option>${esc(v)}</option>`).join("")}`;
 /* long lists: draw the first part now, the rest as you scroll towards it */
-let progObserver=null;
-function stopProgressive(){ progObserver?.disconnect(); progObserver=null; document.querySelectorAll(".load-more-sentinel").forEach(e=>e.remove()); }
+let progObserver=null, progNext=null;
+function stopProgressive(){ progObserver?.disconnect(); progObserver=null; progNext=null; document.querySelectorAll(".load-more-sentinel").forEach(e=>e.remove()); }
 function progressive(host,chunks){
  stopProgressive();
  const html=c=>typeof c==="function"?c():c||"";
  host.innerHTML=html(chunks[0]); let i=1;
  if(i>=chunks.length) return;
  const s=document.createElement("div"); s.className="load-more-sentinel"; s.setAttribute("aria-hidden","true"); host.after(s);
+ progNext=()=>{ const t=document.createElement("template"); t.innerHTML=html(chunks[i++]); host.append(t.content); if(i>=chunks.length) stopProgressive(); };
  progObserver=new IntersectionObserver(es=>{
   if(!es.some(e=>e.isIntersecting)) return;
-  const t=document.createElement("template"); t.innerHTML=html(chunks[i++]); host.append(t.content);
-  if(i>=chunks.length) stopProgressive(); else { progObserver.unobserve(s); progObserver.observe(s); }
+  progNext?.(); if(progObserver){ progObserver.unobserve(s); progObserver.observe(s); }
  },{rootMargin:"1500px 0px"});
  progObserver.observe(s);
 }
+/* go back to where you were in a page, drawing as much of a long list as that needs */
+function scrollBackTo(y){ while(progNext && document.documentElement.scrollHeight<y+window.innerHeight) progNext(); window.scrollTo(0,y); }
+/* the search and filters of the Library or Diary you are looking at */
+let listFilters=null;
 const hasReview=b=>(b.body||[]).some(p=>String(p).trim());
 function collection(isDiary){
- main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option><option>Currently reading</option><option>On hold</option><option>Dropped</option><option>Series journals</option></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
+ main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort, or show only one kind"><optgroup label="Sort by"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option></optgroup><optgroup label="Show only"><option>Currently reading</option><option>On hold</option><option>Dropped</option><option>Series journals</option></optgroup></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
  const fieldIds = ["query","kind","year","has-review", ...(isDiary?[]:["sort"]), ...(document.getElementById("tag")?["tag"]:[])];
  const [query,kind,year,sort] = ["query","kind","year","sort"].map(id=>document.getElementById(id));
  const tag=document.getElementById("tag"), review=document.getElementById("has-review");
- if(tag && pendingTag){ tag.value=pendingTag; }
+ if(pendingTag) listFilters={tag:pendingTag};
  pendingTag="";
+ for(const id of fieldIds){ const f=document.getElementById(id), v=listFilters?.[id]; if(v){ f.value=v; if(f.value!==v) f.value=f.options?f.options[0].value:""; } }
  function refresh(){
+  listFilters=Object.fromEntries(fieldIds.map(id=>[id,document.getElementById(id).value]));
   const grouped = sort?.value==="Series journals";
   let list = (grouped?series:ordered).filter(b=>
    (!kind.value||b.kind===kind.value) && (!year.value||String(b.year)===year.value) && (!tag?.value||tagsOf(b).includes(tag.value)) && (!review.value||(review.value==="yes")===hasReview(b)) &&
@@ -755,7 +815,7 @@ function statistics(){
 const aliases = {"The Walking Dead: 1":"The Walking Dead: Compendium 1","The Walking Dead: 2":"The Walking Dead: Compendium 2","The Walking Dead: 3":"The Walking Dead: Compendium 3","The Walking Dead: 4":"The Walking Dead: Compendium 4","Magnus Archives S.1":"The Magnus Archives: Season 1","Magnus Archives S.2":"The Magnus Archives: Season 2","Magnus Archives S.3":"The Magnus Archives: Season 3","The Expanse: Leviathan Wakes":"Leviathan Wakes","The Expanse: Caliban’s War":"Caliban´s War","DCC":"Dungeon Crawler Carl"};
 function cell(value){
  const normalized = norm(aliases[String(value).trim()] || value);
- const book = typeof value==="string" && all.find(b=>norm(b.title)===normalized);
+ const book = typeof value==="string" && [...entries,...series].find(b=>norm(b.title)===normalized);
  return book?`<button data-id="${ids.get(book)}">${esc(value)}</button>`:esc(value ?? "—");
 }
 const table = (heads,rows) => `<div class="table"><table><thead><tr>${heads.map(h=>`<th scope="col">${esc(h ?? "")}</th>`).join("")}</tr></thead><tbody>${rows.map(row=>`<tr>${row.map(v=>`<td>${cell(v)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -808,13 +868,13 @@ function sheetEditor(name){
 }
 function openGridEditor(section){
  const name = section.dataset.sheet;
- sheetDraft = structuredClone(sheets[name]);
+ sheetDraft = structuredClone(sheets[name]); editStart=JSON.stringify(sheetDraft);
  section.querySelector(".sheet-body").innerHTML = sheetEditor(name);
  section.querySelector("[data-sheet-edit]").hidden = true;
  section.querySelector("input")?.focus();
 }
 function rerenderSheet(section){ section.querySelector(".sheet-body").innerHTML = sheetEditor(section.dataset.sheet); }
-function refreshView(){ const y=window.scrollY; render(); window.scrollTo(0,y); }
+function refreshView(){ const y=window.scrollY; render(); scrollBackTo(y); }
 document.addEventListener("input",event=>{
  const input=event.target;
  if(sheetDraft && input.matches(".edit-table input")){
@@ -832,6 +892,7 @@ document.addEventListener("click",event=>{
  if(button.hasAttribute("data-col-add")){ const w=Math.max(...sheetDraft.map(r=>r.length)); sheetDraft.forEach(r=>{while(r.length<=w) r.push(null);}); rerenderSheet(section); }
  if(button.hasAttribute("data-row-del")){ sheetDraft.splice(+button.dataset.rowDel,1); rerenderSheet(section); }
  if(button.hasAttribute("data-sheet-cancel")){ sheetDraft=null; refreshView(); }
+ if(button.hasAttribute("data-sheet-reset")&&!confirmTap(button,"Tap again to reset")) return;
  if(button.hasAttribute("data-sheet-reset")||button.hasAttribute("data-sheet-save")){
   const name=section.dataset.sheet;
   const next=structuredClone(journal);
@@ -1170,7 +1231,7 @@ function openPicker(key,bookTitle,label){
   <div class="pick-actions"><label class="btn primary file-btn">Upload your own…<input type="file" accept="image/*" data-pick-upload hidden></label>${journal.characterPhotos[key]?'<button type="button" class="btn" data-pick-reset>Use automatic picture</button>':""}<span class="pick-error muted small" role="alert"></span></div>
   ${rel.length?`<h3 class="pick-head">From this story</h3><div class="pick-grid">${rel.map(tile).join("")}</div>`:""}
   <h3 class="pick-head">All covers in your diary</h3><input class="pick-search" type="search" placeholder="Filter covers" aria-label="Filter covers"><div class="pick-grid" id="pick-all">${others.map(tile).join("")}</div>`;
- dlg.showModal(); dlg.scrollTop=0;
+ openDialog(dlg); dlg.scrollTop=0;
 }
 function choosePicture(value){
  if(!pickTarget) return;
@@ -1312,7 +1373,7 @@ function setCharPhoto(key,data){
  if(!saveJournal(next)) return false;
  journal=next; return true;
 }
-function rerenderList(){ const el=document.querySelector("#list-content"); if(el){ const y=window.scrollY; el.innerHTML=listContent(currentList); window.scrollTo(0,y);} }
+function rerenderList(){ const el=document.querySelector("#list-content"); if(el){ const y=window.scrollY; el.innerHTML=listContent(currentList); scrollBackTo(y);} }
 document.addEventListener("change",async event=>{
  const input=event.target.closest?.("[data-char-photo]");
  if(!input||!input.files[0]) return;
@@ -1471,6 +1532,7 @@ function openSheetEditor(section){
  le={sheet:name,tracker,cfg:editKinds[name]||{},tab:0,model:tracker?trackerRead(name,sheets[name]):structuredClone(editKinds[name].read(sheets[name]||[[]]))};
  if(le.cfg.tabs && name==="Main"){ const i=le.model.findIndex(g=>/book/i.test(g.title)); if(i>=0) le.tab=i; }
  if(le.cfg.tabs && name==="Yearly") le.tab=Math.max(0,le.model.findIndex(g=>g.title===yearPick));
+ editStart=JSON.stringify(le.model);
  section.querySelector("[data-sheet-edit]")?.setAttribute("hidden","");
  leRender();
  section.scrollIntoView({block:"start",behavior:"smooth"});
@@ -1587,7 +1649,7 @@ function patchEntry(book,patch){
  if(idx>=0) Object.assign(next.books[idx],patch);
  else next.edits[book.title]={...(next.edits[book.title]||{}),...patch};
  if(!saveJournal(next)) return null;
- journal=next; refreshJournal();
+ journal=next; refreshJournal(); pageStale=true;
  return entries.find(b=>b.title===book.title&&(b.author||"")===(book.author||""))||entries.find(b=>b.title===book.title)||null;
 }
 function sparkline(values,w=150,h=38){
@@ -1692,7 +1754,7 @@ document.addEventListener("click",event=>{
  const book=all[Number(b.dataset.hold??b.dataset.resume)]; if(!book) return;
  const title=book.title;
  patchEntry(book,{status:b.dataset.hold!=null?"onhold":"reading"});
- const fresh=entries.find(x=>x.title===title); const y=window.scrollY; render(); window.scrollTo(0,y); if(fresh) showBook(fresh);
+ const fresh=entries.find(x=>x.title===title); const y=window.scrollY; render(); scrollBackTo(y); if(fresh) showBook(fresh);
 });
 document.addEventListener("click",event=>{
  const b=event.target.closest("[data-prog]"); if(!b) return;
@@ -1700,7 +1762,7 @@ document.addEventListener("click",event=>{
  const p={...(book.progress||{})}; const total=p[unit+"Total"];
  p[unit]=Math.min(total||Infinity,(p[unit]||0)+1);
  const title=book.title; patchEntry(book,{progress:p});
- const fresh=entries.find(x=>x.title===title); const y=window.scrollY; render(); window.scrollTo(0,y); if(fresh){ const dy=dialog.scrollTop; showBook(fresh); dialog.scrollTop=dy; }
+ const fresh=entries.find(x=>x.title===title); const y=window.scrollY; render(); scrollBackTo(y); if(fresh){ const dy=dialog.scrollTop; showBook(fresh); dialog.scrollTop=dy; }
 });
 /* ----- one view for every series ----- */
 function allSeriesNames(){ return [...new Set([...series.map(s=>s.title),...entries.map(b=>b.series).filter(Boolean)])].sort((a,b)=>a.localeCompare(b)); }
@@ -1719,6 +1781,7 @@ function seriesByName(name){ return seriesStats().find(s=>s.name===name)||series
 const seriesBtn=(name,inner,cls)=>`<button type="button" class="${cls}" data-series-open="${esc(name)}" aria-label="Open the series ${esc(name)}">${inner}</button>`;
 function showSeries(name){
  const s=seriesByName(name); if(!s) return;
+ const same=dialog.open&&seriesShown===s.name, keep=dialog.scrollTop;
  if(seriesShown!==s.name) seriesEditOpen=false;
  seriesShown=s.name; detailBook=null;
  const num=b=>{ const n=parseFloat(b.seriesNumber); return isNaN(n)?null:n; };
@@ -1736,13 +1799,35 @@ function showSeries(name){
  <section>${heading(`Books you’ve logged · ${books.length}`)}<ol class="series-books ${seriesEditOpen?"editing":""}">${books.map(b=>`<li><button type="button" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span class="sb-no">${num(b)!=null?"#"+num(b):""}</span><span class="rank-name"><strong>${esc(b.title)}</strong><small>${esc(isReading(b)?"Reading now":finishDate(b)?date(finishDate(b)):b.dateLabel||"")}</small></span><b style="color:${ratingColor(b.rating)}">${b.rating==null?"—":fmtRating(b.rating)}</b></button>${seriesEditOpen?`<span class="sb-edit"><input type="number" min="0" max="9999" step="0.1" value="${esc(b.seriesNumber??"")}" placeholder="#" aria-label="Number of ${esc(b.title)} in the series" data-series-num="${ids.get(b)}"><button type="button" class="btn small ghost" data-series-unlink="${ids.get(b)}" title="Take this book out of the series">Remove</button></span>`:""}</li>`).join("")}</ol>${seriesEditTools(s)}</section>
  ${wants.length?`<section>${heading("On your want-to-read list")}<ol class="series-books">${wants.map(w=>`<li><div class="sb-want">${media(w,w.title,"row-cover")}<span class="sb-no">${w.seriesNumber?"#"+esc(w.seriesNumber):""}</span><span class="rank-name"><strong>${esc(w.title)}</strong><small>${esc(w.pages?w.pages+" pages":"")}</small></span><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button></div></li>`).join("")}</ol></section>`:""}
  ${s.sj?`<p class="small"><button type="button" class="btn small ghost" data-series-journal="${ids.get(s.sj)}">Open the series journal entry</button></p>`:""}`;
- if(!dialog.open) dialog.showModal();
- dialog.scrollTop=0;
+ openDialog(dialog);
+ dialog.scrollTop=same?keep:0;
 }
 document.addEventListener("click",event=>{
  const b=event.target.closest("[data-series-open]"); if(!b) return;
- event.preventDefault(); showSeries(b.dataset.seriesOpen);
+ event.preventDefault(); openFrom(b,()=>showSeries(b.dataset.seriesOpen));
 });
+/* What was open before, when one book or series is opened from another. */
+let trail=[];
+const detailNow=()=>!dialog.open?null:seriesShown?{series:seriesShown,y:dialog.scrollTop}:detailBook?{book:ids.get(detailBook)??ids.get(sameEntry(detailBook)),y:dialog.scrollTop}:null;
+const sameEntry=b=>entries.find(x=>b.id?x.id===b.id:x.title===b.title&&(x.author||"")===(b.author||""))||entries.find(x=>x.title===b.title)||series.find(x=>x.title===b.title)||null;
+function openFrom(button,show){
+ const from=button.closest("#detail")?detailNow():null;
+ if(!from) trail=[];
+ show();
+ const now=detailNow(), at=trail.findIndex(t=>now&&(now.series?t.series===now.series:t.book===now.book));
+ if(at>=0) trail.length=at; else if(from&&now&&(from.series||from.book)!==(now.series||now.book)) trail.push(from);
+}
+function showStep(step){ if(step.series) showSeries(step.series); else showBook(all[step.book],{journalEntry:series.includes(all[step.book])}); if(dialog.open) dialog.scrollTop=step.y||0; }
+function closeDetail(){
+ while(trail.length){ const step=trail.pop(); if(step.series?seriesByName(step.series):all[step.book]){ detailBook=null; seriesShown=null; showStep(step); return; } }
+ dialog.close();
+}
+/* show the open book or series again after its data changed */
+function refreshDetail(){
+ if(!dialog.open) return;
+ if(seriesShown) return reshowSeries();
+ const b=detailBook&&sameEntry(detailBook); if(b) showBook(b,{journalEntry:series.includes(b)}); else if(detailBook) dialog.close();
+}
 let seriesShown=null;
 const reshowSeries=()=>{ if(seriesShown&&seriesByName(seriesShown)) showSeries(seriesShown); else { dialog.close(); } };
 document.addEventListener("click",event=>{
@@ -1763,8 +1848,8 @@ document.addEventListener("submit",event=>{
  patchEntry(book,{series:name,seriesNumber:n===""?null:Number(n)}); reshowSeries(); refreshViewBehind();
  const m2=document.querySelector(".series-add-msg"); if(m2) m2.textContent=`Added “${book.title}”.`; document.querySelector(".series-add input")?.focus();
 });
-function refreshViewBehind(){ const y=window.scrollY; const dy=dialog.scrollTop; render(); window.scrollTo(0,y); dialog.scrollTop=dy; }
-document.addEventListener("click",event=>{ const b=event.target.closest("[data-series-journal]"); if(b) showBook(all[Number(b.dataset.seriesJournal)],{journalEntry:true}); });
+function refreshViewBehind(){ const y=window.scrollY; const dy=dialog.scrollTop; render(); scrollBackTo(y); dialog.scrollTop=dy; }
+document.addEventListener("click",event=>{ const b=event.target.closest("[data-series-journal]"); if(b) openFrom(b,()=>showBook(all[Number(b.dataset.seriesJournal)],{journalEntry:true})); });
 /* ----- series backlog (built from the diary) ----- */
 function backlog(){
  const stats=seriesStats();
@@ -1799,7 +1884,7 @@ function tbrIndex(rows,name){ return rows.findIndex((r,i)=>i>0&&typeof r[0]==="s
 function saveTbrRows(rows){ const next=structuredClone(journal); next.sheets={...(next.sheets||{})}; next.sheets["TBR Series"]=rows; if(!saveJournal(next)) return false; journal=next; refreshJournal(); return true; }
 document.addEventListener("click",event=>{
  const b=event.target.closest("[data-plan-edit],[data-plan-new],[data-plan-cancel],[data-plan-remove]"); if(!b) return;
- if(b.dataset.planRemove){ const rows=tbrRowsCopy(), i=tbrIndex(rows,b.dataset.planRemove); if(i>0){ rows.splice(i,1); saveTbrRows(rows); } planEditing=null; refreshView(); return; }
+ if(b.dataset.planRemove){ if(!confirmTap(b)) return; const rows=tbrRowsCopy(), i=tbrIndex(rows,b.dataset.planRemove); if(i>0){ rows.splice(i,1); saveTbrRows(rows); } planEditing=null; refreshView(); return; }
  planEditing=b.hasAttribute("data-plan-new")?"__new__":b.dataset.planEdit||null; refreshView();
  document.querySelector(".plan-form input")?.focus();
 });
@@ -1842,7 +1927,7 @@ function backlogSection(){
   ${hidden.length?`<details class="bl-more"><summary>Finished or dropped by you <span>${hidden.length}</span></summary><ul class="bl-hidden">${hidden.map(s=>`<li><span>${esc(s.name)} <small class="muted">${s.dropped?"dropped":"finished"}</small></span><button type="button" class="btn small ghost" data-bl-mark="restore" data-bl-name="${esc(s.name)}">Put back</button></li>`).join("")}</ul></details>`:""}
  </div></section>`;
 }
-/* ----- want to read (from Goodreads) ----- */
+/* ----- want to read ----- */
 function allWant(){ const ed=journal.wantEdits||{}; return [...(base.wantToRead||[]).map(w=>ed[w.id]?{...w,...ed[w.id]}:w),...(journal.wantAdded||[])]; }
 function wantList(){ return memo("wantList",wantListRaw); }
 function wantListRaw(){ const gone=new Set(journal.wantRemoved||[]); return allWant().filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
@@ -1912,7 +1997,7 @@ function removeWant(id){ const next=structuredClone(journal); next.wantRemoved=[
 document.addEventListener("click",event=>{
  const b=event.target.closest("button"); if(!b) return;
  if(b.hasAttribute("data-want-all")){ wantAll=true; const s=document.querySelector(".want"); if(s) s.outerHTML=wantSection(); }
- if(b.dataset.wantRemove){ removeWant(b.dataset.wantRemove); refreshView(); }
+ if(b.dataset.wantRemove && confirmTap(b)){ removeWant(b.dataset.wantRemove); refreshView(); }
  if(b.dataset.wantStart){
   const w=allWant().find(x=>x.id===b.dataset.wantStart); if(!w) return;
   window.pendingWantId=w.id;
@@ -2064,7 +2149,7 @@ function detailExtras(book){
   <form class="quote-form" data-quote-form><textarea name="text" rows="2" maxlength="1200" placeholder="Add a line you want to keep…" aria-label="Quote"></textarea><input name="page" maxlength="12" placeholder="Page" aria-label="Page"><button class="btn small primary">Add a quote</button></form></section>`;
 }
 function tagChips(book){ const t=tagsOf(book); return t.length?`<div class="tag-row">${t.map(x=>`<button type="button" class="tag-chip" data-tag-jump="${esc(x)}">${esc(x)}</button>`).join("")}</div>`:""; }
-let detailBook=null;
+let detailBook=null, pageStale=false;
 function reopen(updated){ if(updated) showBook(updated); }
 document.addEventListener("click",event=>{
  const b=event.target.closest("button,a"); if(!b) return;
@@ -2081,12 +2166,12 @@ document.addEventListener("click",event=>{
  if(d.yir){ yirYear=Number(d.yir); yearInReview(); }
  if(b.hasAttribute("data-quote-shuffle")){ const n=allQuotes().length; quotePick=n>1?(quotePick+1+Math.floor(Math.random()*(n-1)))%n:0; rerenderList(); }
  if(d.listJump){ currentList=d.listJump; }
- if(d.tagJump){ event.preventDefault(); pendingTag=d.tagJump; if(dialog.open) dialog.close(); if(location.hash==="#books") render(); else location.hash="#books"; }
+ if(d.tagJump){ event.preventDefault(); pendingTag=d.tagJump; if(location.hash==="#books"){ if(dialog.open) dialog.close(); render(); window.scrollTo(0,0); } else go("#books"); }
  if(!detailBook) return;
  if(b.hasAttribute("data-reread-open")){ rereadFormFor=detailBook.title; showBook(detailBook); document.querySelector("[data-reread-form] input")?.focus(); }
  if(b.hasAttribute("data-reread-cancel")){ rereadFormFor=null; showBook(detailBook); }
- if(d.rereadDel!==undefined){ const list=[...rereadsOf(detailBook)]; list.splice(Number(d.rereadDel),1); reopen(patchEntry(detailBook,{rereads:list})); }
- if(d.quoteDel!==undefined){ const list=[...quotesOf(detailBook)]; list.splice(Number(d.quoteDel),1); reopen(patchEntry(detailBook,{quotes:list})); }
+ if(d.rereadDel!==undefined&&confirmTap(b,"Remove?")){ const list=[...rereadsOf(detailBook)]; list.splice(Number(d.rereadDel),1); reopen(patchEntry(detailBook,{rereads:list})); }
+ if(d.quoteDel!==undefined&&confirmTap(b,"Remove?")){ const list=[...quotesOf(detailBook)]; list.splice(Number(d.quoteDel),1); reopen(patchEntry(detailBook,{quotes:list})); }
 });
 document.addEventListener("submit",event=>{
  const f=event.target;
@@ -2117,6 +2202,8 @@ document.addEventListener("input",event=>{
 
 /* ---------- detail ---------- */
 function showBook(book,{journalEntry=false}={}){
+ if(!book) return;
+ const same=dialog.open&&detailBook?.title===book.title, keep=dialog.scrollTop;
  seriesShown=null;
  if(series.includes(book)&&!journalEntry&&seriesByName(book.title)){ showSeries(book.title); return; }
  if(detailBook?.title!==book.title) rereadFormFor=null;
@@ -2126,14 +2213,14 @@ function showBook(book,{journalEntry=false}={}){
  const range = book.start && book.end ? date(book.start)+" – "+date(book.end) : (isReading(book)||isOnHold(book)||isDropped(book))&&book.start ? "Started "+date(book.start)+(isOnHold(book)?" · on hold":isDropped(book)?" · dropped":"") : book.dateLabel || "";
  document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button>${!isSeries&&isReading(book)?`<button class="btn" data-hold="${ids.get(book)}">⏸ Put on hold</button>`:""}${!isSeries&&(isOnHold(book)||isDropped(book))?`<button class="btn primary" data-resume="${ids.get(book)}">▶ ${isDropped(book)?"Pick it up again":"Resume reading"}</button>`:""}<button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
  ${!isSeries&&book.progress&&!isDone(book)?`<div class="progress-line"><span>${isDropped(book)?"Stopped at":"Read so far"}: <b>${esc(progressText(book))}</b></span>${isReading(book)||isOnHold(book)?`<span class="progress-btns">${book.progress.chapters!=null||book.progress.chaptersTotal?`<button type="button" class="btn small" data-prog="${ids.get(book)}:chapters">+1 chapter</button>`:""}${book.progress.volumes!=null||book.progress.volumesTotal?`<button type="button" class="btn small" data-prog="${ids.get(book)}:volumes">+1 volume</button>`:""}</span>`:""}</div>`:""}
- ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.series&&!series.includes(book)?`<button type="button" class="link-btn" data-series-open="${esc(book.series)}">${book.seriesNumber?`#${esc(book.seriesNumber)} in `:"Part of "}${esc(book.series)}</button>`:"",book.source==="Goodreads"?"imported from Goodreads":book.source==="MyAnimeList"?"imported from MyAnimeList":""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
+ ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.series&&!series.includes(book)?`<button type="button" class="link-btn" data-series-open="${esc(book.series)}">${book.seriesNumber?`#${esc(book.seriesNumber)} in `:"Part of "}${esc(book.series)}</button>`:""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
  ${tagChips(book)}
  <div class="review-body">${(book.body||[]).map(p=>`<p>${esc(p)}</p>`).join("")||'<p class="muted">No written review in the journal.</p>'}</div>
  ${detailExtras(book)}
  ${(book.images||[]).slice(1).map(src=>`<img class="review-art" src="${esc(src)}" alt="Illustration from the journal" loading="lazy">`).join("")}
  ${related.length?`<section>${heading("Entries in this series")}<div class="rows">${related.map(entry).join("")}</div></section>`:""}`;
- if(!dialog.open) dialog.showModal();
- dialog.scrollTop=0;
+ openDialog(dialog);
+ dialog.scrollTop=same?keep:0;
 }
 function deleteEntry(book){
  const next=structuredClone(journal);
@@ -2164,7 +2251,7 @@ document.addEventListener("change",async event=>{
 });
 document.addEventListener("click",event=>{
  const button=event.target.closest("[data-remove-photo]");
- if(button && setAuthorPhoto(button.dataset.removePhoto,null)) refreshView();
+ if(button && confirmTap(button) && setAuthorPhoto(button.dataset.removePhoto,null)) refreshView();
 });
 
 /* ----- phone tab bar: icons, short names and a "More" sheet ----- */
@@ -2189,8 +2276,7 @@ function openMoreSheet(){
  if(!d){ d=document.createElement("dialog"); d.id="more-sheet"; d.setAttribute("aria-label","More pages"); d.addEventListener("click",e=>{ if(e.target===d) d.close(); }); document.body.append(d); }
  const route=decodeURIComponent(location.hash.slice(1));
  d.innerHTML=`<h2>More</h2>`+tabs.filter(t=>!NAV_MAIN.includes(t)).map(t=>`<a href="#${slug(t)}" class="${route===slug(t)||(t==="Authors"&&route.startsWith("author/"))?"active":""}">${navIcon(t)}<span>${t}</span></a>`).join("");
- d.querySelectorAll("a").forEach(a=>a.addEventListener("click",()=>d.close()));
- d.showModal();
+ openDialog(d);
 }
 document.addEventListener("click",e=>{ if(e.target.closest("[data-more-open]")) openMoreSheet(); });
 function render(){
@@ -2228,10 +2314,10 @@ let pendingDelete=null;
 document.addEventListener("click",event=>{
  const button=event.target.closest("button");
  if(!button) return;
- if(button.matches(".close")) button.closest("dialog").close();
- if(button.hasAttribute("data-id")) showBook(all[Number(button.dataset.id)]);
+ if(button.matches(".close")) stepBack();
+ if(button.hasAttribute("data-id")) openFrom(button,()=>showBook(all[Number(button.dataset.id)]));
  if(button.hasAttribute("data-list")){
-  currentList=button.dataset.list; rankShowAll=false;
+  currentList=button.dataset.list; rankShowAll=false; le=null; sheetDraft=null;
   document.querySelectorAll("[data-list]").forEach(b=>{b.classList.toggle("active",b===button);b.setAttribute("aria-pressed",b===button);});
   document.querySelector("#list-content").innerHTML=listContent(currentList);
  }
@@ -2242,7 +2328,7 @@ document.addEventListener("click",event=>{
   saveFavorites();
   button.textContent=selected?"☆ Add to favorites":"★ Favorite";
   button.setAttribute("aria-pressed",!selected);
-  if(!location.hash||location.hash==="#profile") main.innerHTML=profile();
+  if(!location.hash||location.hash==="#profile") refreshView();
  }
  if(button.hasAttribute("data-delete")){
   const book=all[Number(button.dataset.delete)];
@@ -2252,19 +2338,45 @@ document.addEventListener("click",event=>{
    return;
   }
   pendingDelete=null;
-  if(deleteEntry(book)){ dialog.close(); refreshView(); }
+  if(deleteEntry(book)){ closeDetail(); refreshView(); }
   else button.textContent="Couldn’t delete — storage unavailable";
  }
 });
 dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();});
-dialog.addEventListener("close",()=>{ detailBook=null; rereadFormFor=null; seriesShown=null; seriesEditOpen=false; });
-window.addEventListener("hashchange",()=>{if(dialog.open)dialog.close();render();window.scrollTo(0,0);});
+dialog.addEventListener("close",()=>{ if(dialog.open) return; detailBook=null; rereadFormFor=null; seriesShown=null; seriesEditOpen=false; trail=[]; if(pageStale){ pageStale=false; if(!editingNow()) refreshView(); } });
+/* Going back to a page returns to the same filters and the same spot; opening one from the menu starts fresh. */
+history.scrollRestoration="manual";
+const visits=new Map(); let visit=history.state?.visit, visitY=0;
+const newVisit=()=>{ visit=Date.now().toString(36)+visits.size; history.replaceState({visit},""); };
+if(!visit) newVisit();
+window.addEventListener("scroll",()=>{ visitY=window.scrollY; },{passive:true});
+window.addEventListener("hashchange",()=>{
+ visits.set(visit,{y:visitY,filters:listFilters});
+ openDialogs().forEach(d=>d.close());
+ shownHash=location.hash;
+ const old=visits.get(history.state?.visit);
+ if(old) visit=history.state.visit; else newVisit();
+ listFilters=old?.filters||null;
+ render(); shownHash=location.hash;
+ scrollBackTo(old?.y||0);
+});
+/* the menu entry of the page you are on goes to its top */
+nav.addEventListener("click",event=>{ if(event.target.closest("a[aria-current=page]")&&!location.hash.startsWith("#author/")) window.scrollTo({top:0,behavior:"smooth"}); });
+/* a list that is being edited: ask before leaving it */
+let editStart="";
+const listEditChanged=()=>Boolean(le||sheetDraft)&&JSON.stringify(le?le.model:sheetDraft)!==editStart;
+document.addEventListener("click",event=>{
+ if(!listEditChanged()) return;
+ if(!event.target.closest("nav a,[data-list],[data-more-open],.brand,[data-id],[data-series-open],.dsw-menu a,main a[href]")) return;
+ if(event.target.closest(".le,.edit-table")) return;
+ if(confirm("You have unsaved changes in this list. Leave without saving?")){ le=null; sheetDraft=null; } else { event.preventDefault(); event.stopImmediatePropagation(); }
+},true);
+window.addEventListener("beforeunload",event=>{ if(listEditChanged()||(logDialog.open&&editorChanged())) event.preventDefault(); });
 render();
 
 </script>
 <script>
 "use strict";
-const logDialog = document.querySelector("#log-book");
 const searchState = {query:"",author:"",mode:"all",results:[],message:"",loading:false};
 let searchRequest;
 let saveNotice = "";
@@ -2290,7 +2402,7 @@ function updateSearch(){
  output.innerHTML=searchState.results.map((book,index)=>{
   const existing=matchingBook(book);
   return `<article class="search-item">${cover(book)}<div><h3>${esc(book.title)}</h3><small>${esc([book.author,book.published,book.source].filter(Boolean).join(" · "))}</small></div>
-  <span class="search-actions"><button class="btn" type="button" data-catalog="${index}">${existing?"Edit diary entry":"Add to diary"}</button>${existing?"":onWantList(book)?'<span class="want-on">✓ On want to read</span>':`<button class="btn ghost" type="button" data-want-add="${index}">+ Want to read</button>`}</span></article>`;
+  <span class="search-actions"><button class="btn" type="button" data-catalog="${index}">${existing?"Open diary entry":"Add to diary"}</button>${existing?"":onWantList(book)?'<span class="want-on">✓ On want to read</span>':`<button class="btn ghost" type="button" data-want-add="${index}">+ Want to read</button>`}</span></article>`;
  }).join("");
 }
 
@@ -2390,7 +2502,7 @@ function fallbackQueries(query, mode){
 }
 
 const catalogs=[["Open Library",openLibrary,25000],["Google Books",googleBooks,12000]];
-const problemText={timeout:"took too long to answer",badkey:"rejected your API key — check it on the Backup tab",offline:"couldn’t be reached",get busy(){ return googleKey()?"is rate-limiting requests right now — try again in a minute":"is out of free searches right now — add your own free API key on the Backup tab"; },failed:"returned an error"};
+const problemText={timeout:"took too long to answer",badkey:"rejected your API key — check it under ⇩ Backup",offline:"couldn’t be reached",get busy(){ return googleKey()?"is rate-limiting requests right now — try again in a minute":"is out of free searches right now — add your own free API key under ⇩ Backup"; },failed:"returned an error"};
 
 async function runCatalogs(term, author, mode, request, onProgress){
  const datasets=[], problems={};
@@ -2461,8 +2573,23 @@ async function searchCatalog(event){
  updateSearch();
 }
 
+let editorBack=null, editorStart="", editorSure=false;
+const editorValues=()=>{ const f=document.querySelector("#book-editor"); return f?JSON.stringify([...new FormData(f)].map(([k,v])=>[k,v instanceof File?v.name:v])):""; };
+const editorChanged=()=>editorValues()!==editorStart;
+/* Leaving the editor: warn once if something was typed, then go back to the book it was opened from. */
+function closeEditor(){
+ if(editorChanged()&&!editorSure){
+  editorSure=true;
+  const e=document.querySelector("#log-error"); e.textContent="Not saved yet. Close once more to throw your changes away."; e.scrollIntoView({block:"nearest"});
+  return;
+ }
+ const back=editorBack; editorBack=null;
+ logDialog.close();
+ if(back){ trail=back.trail; showStep(back.step); }
+}
 function openEditor(candidate={},existing){
- const book=existing||candidate;
+ const book=existing||candidate, existingId=existing?ids.get(existing):undefined;
+ editorBack=existing&&dialog.open&&detailNow()?{step:detailNow(),trail:[...trail]}:null;
  if(dialog.open) dialog.close();
  const seriesOptions=[...series].sort((a,b)=>a.title.localeCompare(b.title));
  document.querySelector("#log-content").innerHTML=`<h2 id="log-title">${existing?"Edit entry":"Add to diary"}</h2>
@@ -2491,14 +2618,16 @@ function openEditor(candidate={},existing){
  <p class="wide muted small toread-note" hidden>“To read” puts the book on your want-to-read list on the To Read page, not in the diary. Dates, rating and review stay empty until you start it.</p>
  </form>`;
  const form=document.querySelector("#book-editor");
- let newCover=null;
+ let newCover=null, lastEnd=book.end||"";
+ editorSure=false; form.addEventListener("input",()=>{ editorSure=false; });
  form.elements.status.addEventListener("change",()=>{
   const status=form.elements.status.value, reading=status!=="finished", toread=status==="toread";
-  form.elements.end.disabled=reading;
-  if(reading) form.elements.end.value="";
+  const end=form.elements.end; end.disabled=reading;
+  if(reading){ if(end.value) lastEnd=end.value; end.value=""; }
+  else if(!end.value) end.value=lastEnd||(existing&&!isDone(existing)?todayISO():"");
   for(const n of ["start","rating","review","expectation"]) if(form.elements[n]) form.elements[n].disabled=toread;
   form.querySelector(".toread-note").hidden=!toread;
-  form.querySelector("button[type=submit]").textContent=toread?"Add to To Read":"Add to diary";
+  form.querySelector("button[type=submit]").textContent=existing?"Save changes":toread?"Add to To Read":"Add to diary";
   const h=document.querySelector("#log-title"); if(h&&!existing) h.textContent=toread?"Add to To Read":"Add to diary";
  });
  form.elements.kind.addEventListener("change",()=>{ if(form.elements.kind.value==="Comic & manga") form.querySelector(".progress-fields").hidden=false; });
@@ -2520,7 +2649,7 @@ function openEditor(candidate={},existing){
   const title=values.title.trim();
   if(!title) {error.textContent="Enter a title.";return;}
   if(values.start && values.end && values.start>values.end){error.textContent="Finish date must be on or after the start date.";return;}
-  if(!existing && matchingBook({...candidate,title,author:values.author.trim()})){error.textContent="This book already has a diary entry. Open it from Books to edit it.";return;}
+  if(!existing && matchingBook({...candidate,title,author:values.author.trim()})){error.textContent="This book already has a diary entry. Open it in the Library to edit it.";return;}
   if(!existing && values.status==="toread"){
    const group=canonicalSeries(values.series);
    const current=book.images?.length?book.images:candidate.images||[];
@@ -2528,7 +2657,7 @@ function openEditor(candidate={},existing){
     pages:book.pages||candidate.pages||null,published:book.published||"",isbn:book.isbn||candidate.isbn||"",images:newCover?[newCover]:current.slice(0,1)};
    if(onWantList(want)){ error.textContent="That book is already on your want-to-read list."; return; }
    if(!addWant(want)){ error.textContent="Couldn’t save — browser storage is full."; return; }
-   document.querySelector("#log-book").close();
+   editorBack=null; logDialog.close();
    saveNotice=`“${title}” is on your To Read list.`;
    refreshView();
    return;
@@ -2537,12 +2666,14 @@ function openEditor(candidate={},existing){
   const group=canonicalSeries(values.series);
   const timestamp=new Date();
   const today=[timestamp.getFullYear(),String(timestamp.getMonth()+1).padStart(2,"0"),String(timestamp.getDate()).padStart(2,"0")].join("-");
+  /* start from the newest version, in case a sync brought changes to this book while the editor was open */
+  const current=existingId!==undefined&&all[existingId]||book;
   const record={
-   ...book,title,author:values.author.trim(),kind:values.kind,series:group,start:values.start,end:values.end,
+   ...current,title,author:values.author.trim(),kind:values.kind,series:group,start:values.start,end:values.end,
    rating:values.rating===""?null:Number(values.rating),
    published:book.published||"",catalogId:book.catalogId||candidate.catalogId||"",
    dateLabel:existing && values.start===(book.start||"") && values.end===(book.end||"")?book.dateLabel||"":"",
-   year:Number((values.end||values.start).slice(0,4))||book.year||(!existing?timestamp.getFullYear():null),
+   year:existing && values.start===(book.start||"") && values.end===(book.end||"")?book.year??null:Number((values.end||values.start).slice(0,4))||book.year||(!existing?timestamp.getFullYear():null),
    body:values.review.trim()?values.review.trim().split(/\n\s*\n/):[],
    status:values.status,
    expectation:values.expectation===""?null:Math.min(10,Math.max(1,Number(values.expectation))),
@@ -2559,7 +2690,10 @@ function openEditor(candidate={},existing){
    next.books.push(record);
    if(window.pendingWantId){ next.wantRemoved=[...new Set([...(next.wantRemoved||[]),window.pendingWantId])]; window.pendingWantId=null; }
   }
-  else if(book.logged) next.books[next.books.findIndex(b=>b.title===book.title && b.author===book.author && b.logged===book.logged)]=record;
+  else if(book.logged){
+   const at=next.books.findIndex(b=>(book.id&&b.id===book.id)||(b.title===book.title && (b.author||"")===(book.author||"") && b.logged===book.logged));
+   if(at>=0) next.books[at]=record; else next.books.push(record);
+  }
   else {
    const original=base.entries.find(b=>b.title===existing.title)||{};
    const changes={};
@@ -2568,20 +2702,22 @@ function openEditor(candidate={},existing){
    if(!("status" in original) && changes.status===(original.start&&!original.end&&original.rating==null?"reading":"finished")) delete changes.status;
    next.edits={...next.edits,[existing.title]:changes};
   }
-  if(!saveJournal(next)){error.textContent="Your browser couldn’t save this entry — storage may be full. Try a smaller cover image, or make a backup and save a new version of the diary.";return;}
+  if(!saveJournal(next)){error.textContent="Your browser couldn’t save this entry — storage may be full. Try a smaller cover image, or make a backup under ⇩ Backup.";return;}
   journal=next;
   refreshJournal();
+  const back=editorBack; editorBack=null;
   logDialog.close();
   saveNotice=`${title} ${existing?"updated":"added to your diary"}.`;
   if(location.hash==="#book-search") updateSearch();
   else {
-   render();
-   const updated=entries.find(b=>b.title===title&&b.author===record.author);
-   if(updated) showBook(updated);
+   refreshView();
+   const updated=entries.find(b=>b.title===title&&(b.author||"")===record.author)||entries.find(b=>b.title===title);
+   if(updated){ showBook(updated); if(back) trail=back.trail; }
   }
  });
- logDialog.showModal();
+ openDialog(logDialog);
  logDialog.scrollTop=0;
+ editorStart=editorValues();
 }
 
 document.addEventListener("click",event=>{
@@ -2593,7 +2729,7 @@ document.addEventListener("click",event=>{
   const now=new Date();
   openEditor({status:"reading",start:[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-")});
  }
- if(button.hasAttribute("data-edit")) openEditor({},all[Number(button.dataset.edit)]);
+ if(button.hasAttribute("data-edit")&&all[Number(button.dataset.edit)]) openEditor({},all[Number(button.dataset.edit)]);
  if(button.hasAttribute("data-want-add")){
   const book=searchState.results[Number(button.dataset.wantAdd)];
   if(book&&addWant(book)){ saveNotice=`“${book.title}” is on your want-to-read list.`; }
@@ -2601,15 +2737,15 @@ document.addEventListener("click",event=>{
  }
  if(button.hasAttribute("data-catalog")){
   const book=searchState.results[Number(button.dataset.catalog)];
-  if(book) openEditor(book,matchingBook(book));
+  const mine=book&&matchingBook(book);
+  if(mine) openFrom(button,()=>showBook(mine)); else if(book) openEditor(book);
  }
 });
 document.addEventListener("error",event=>{
  const img=event.target;
  if(img instanceof HTMLImageElement && img.src.startsWith("https://covers.openlibrary.org/") && !img.closest(".hero-art,.char-portrait,.award-card,.pick-tile")) img.remove();
 },true);
-logDialog.addEventListener("click",event=>{if(event.target===logDialog)logDialog.close();});
-window.addEventListener("hashchange",()=>{if(logDialog.open)logDialog.close();});
+logDialog.addEventListener("click",event=>{if(event.target===logDialog)closeEditor();});
 if(location.hash==="#book-search") window.renderBookSearch();
 
 
@@ -2643,7 +2779,7 @@ document.querySelector("#log-book")?.addEventListener("close",()=>{ setTimeout((
 </script>
 <script>
 "use strict";
-let backupNotice = "";
+let backupNotice = "", backupFile = null;
 let backupArmed = null;
 function stamp(){
  const d=new Date();
@@ -2669,7 +2805,7 @@ function journalCounts(){
   photos: Object.keys(journal.authorPhotos||{}).length + Object.keys(journal.characterPhotos||{}).length
  };
 }
-window.openBackup = function(){ window.renderBackup(); const dlg=document.getElementById("backup-dialog"); if(!dlg.open) dlg.showModal(); };
+window.openBackup = function(){ backupFile=null; window.renderBackup(); const dlg=document.getElementById("backup-dialog"); openDialog(dlg); };
 window.renderBackup = function(){
  const host=document.getElementById("backup-body"); if(!host) return;
  const c=journalCounts();
@@ -2680,9 +2816,9 @@ window.renderBackup = function(){
  <p class="notice" role="status" id="backup-notice">${esc(backupNotice)}</p>
  <div class="columns">
   <div class="panel"><h2>Export backup</h2><p class="muted">A small file with just your browser changes. Use it to move them to another browser or computer, or as a safety copy.</p><button class="btn" data-export>Export backup (.json)</button></div>
-  <div class="panel"><h2>Restore backup</h2><p class="muted">Replaces the changes in this browser with the ones from a backup file.</p><label class="btn file-btn">Choose backup file…<input type="file" accept=".json,application/json" id="import-file" hidden></label></div>
+  <div class="panel"><h2>Restore backup</h2><p class="muted">Replaces the changes in this browser with the ones from a backup file${Cloud.user?", and with them the ones on your other devices":""}.</p>${backupFile?`<p>Backup from <strong>${esc(backupFile.when)}</strong>: ${backupFile.journal.books.length} added and ${Object.keys(backupFile.journal.edits).length} edited entries. You have ${c.added} added and ${c.edited} edited now.</p><button class="btn danger" type="button" data-import-go>Replace my changes with this backup</button> <button class="btn" type="button" data-import-cancel>Cancel</button>`:`<label class="btn file-btn">Choose backup file…<input type="file" accept=".json,application/json" id="import-file" hidden></label>`}</div>
  </div>
- <section>${heading("Book Search settings")}<div class="panel key-panel"><h3>Google Books API key</h3><p class="muted">With your own free key, Google Books stops running out of searches. The key is stored only in this browser — it isn’t included in backups or saved versions.</p>
+ <section>${heading("Book Search settings")}<div class="panel key-panel"><h3>Google Books API key</h3><p class="muted">With your own free key, Google Books stops running out of searches. The key is stored only in this browser — it isn’t included in backups or synced.</p>
   <form id="key-form" class="key-form"><input name="key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key (starts with AIza…)" value="${esc(googleKey())}" aria-label="Google Books API key"><button class="btn small" type="button" data-toggle-key>Show</button><button class="btn primary">Save key</button>${googleKey()?'<button class="btn" type="button" data-clear-key>Remove</button>':""}</form>
   <p class="small ${googleKey()?"notice":"muted"}">${googleKey()?"✓ Key saved — Book Search uses it for Google Books.":"No key saved — Google Books uses the shared free allowance, which often runs out."}</p></div></section>
  ${journal.deleted.length?`<section>${heading("Deleted entries")}<div class="rows">${journal.deleted.map(t=>`<div class="entry static"><span></span><span><strong>${esc(t)}</strong><small>Removed from your library</small></span><button class="btn small" data-restore="${esc(t)}">Restore</button></div>`).join("")}</div></section>`:""}
@@ -2697,15 +2833,22 @@ document.addEventListener("click",event=>{
   download(`Book_Diary_backup_${stamp()}.json`, JSON.stringify({app:"book-diary",format:2,exportedAt:new Date().toISOString(),journal,favorites},null,1), "application/json");
   setNotice("Backup downloaded.");
  }
+ if(button.hasAttribute("data-import-cancel")){ backupFile=null; window.renderBackup(); }
+ if(button.hasAttribute("data-import-go")&&backupFile){
+  const {journal:next,when}=backupFile;
+  if(!saveJournal(next)) { setNotice("Couldn’t restore — browser storage is full or unavailable."); return; }
+  journal=next; favorites=defaultFavorites(); refreshJournal(); refreshView();
+  backupFile=null; setNotice(`Backup from ${when} restored.`);
+ }
  if(button.hasAttribute("data-restore")){
   const next=structuredClone(journal);
   next.deleted=next.deleted.filter(t=>t!==button.dataset.restore);
-  if(saveJournal(next)){ journal=next; refreshJournal(); setNotice(`${button.dataset.restore} restored.`); }
+  if(saveJournal(next)){ journal=next; refreshJournal(); refreshView(); setNotice(`${button.dataset.restore} restored.`); }
  }
  if(button.hasAttribute("data-clear-browser")){
   if(backupArmed!==button){ backupArmed=button; button.textContent="Click again to clear"; button.classList.add("armed"); return; }
   backupArmed=null;
-  const next=normalizeJournal({}); if(saveJournal(next)){ journal=next; favorites=defaultFavorites(); refreshJournal(); }
+  const next=normalizeJournal({}); if(saveJournal(next)){ journal=next; favorites=defaultFavorites(); refreshJournal(); refreshView(); }
   setNotice("All changes removed — the diary is back to its original state.");
  }
 });
@@ -2719,10 +2862,8 @@ document.addEventListener("change",async event=>{
   if(data?.app!=="book-diary" || !Array.isArray(j?.books) || !Array.isArray(j?.series) || !j.edits) throw new Error("bad");
   const next=normalizeJournal(structuredClone(j));
   if(Array.isArray(data.favorites)) next.favorites=data.favorites;
-  if(!saveJournal(next)) { setNotice("Couldn’t restore — browser storage is full or unavailable."); return; }
-  journal=next; favorites=defaultFavorites();
-  refreshJournal();
-  setNotice(`Backup from ${data.exportedAt?date(data.exportedAt):"file"} restored.`);
+  backupFile={journal:next,when:data.exportedAt?date(data.exportedAt):"an unknown date"};
+  window.renderBackup();
  } catch { setNotice("That file isn’t a Book Diary backup."); }
 });
 document.addEventListener("submit",event=>{
@@ -2746,6 +2887,7 @@ document.getElementById("backup-button")?.addEventListener("click",()=>window.op
 "use strict";
 /* ---- Cloud sync with Supabase (local-first), shared with the Video Game Diary's project and sign-in ---- */
 const CLOUD_CFG={url:'https://marpfyvhlhpksjqcbttw.supabase.co',key:'sb_publishable_IDoJHrp9nDGjN4F286FeUQ_z-XlJlaS'};
+const CLOUD_LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const CLOUD_META_KEY='book-diary-cloud-meta-v1';
 const CLOUD_PREFIX='book:';
 const CLOUD_PHOTO_RE=/^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\/diary-photos\/[A-Za-z0-9\/_.-]+$/;
@@ -2781,21 +2923,87 @@ function rowsToJournal(map){
  return j;
 }
 function cloudMeta(){ try { return JSON.parse(localStorage.getItem(CLOUD_META_KEY))||{}; } catch { return {}; } }
-function saveCloudMeta(m){ try { localStorage.setItem(CLOUD_META_KEY,JSON.stringify(m)); } catch {} }
-/* Record which rows changed locally, with a time, so the newest version of each row wins. */
+function saveCloudMeta(m){ try { localStorage.setItem(CLOUD_META_KEY,JSON.stringify(m)); return true; } catch { return false; } }
+/* Every row remembers: updated (time of its newest version), seen (the cloud version this device last synced with),
+   and while it has unsynced changes: dirty + base (what it looked like when last synced). With the base, changes made
+   on the phone and on the computer to the same row can be combined instead of one replacing the other. */
+const after=(...times)=>{ const newest=times.map(t=>Date.parse(t)||0).reduce((a,b)=>Math.max(a,b),0); return new Date(Math.max(Date.now(),newest+1)).toISOString(); };
 function noteLocalChange(next){
- const meta=cloudMeta(), rows=journalToRows(next), now=new Date().toISOString();
- for(const [k,body] of Object.entries(rows)){ const h=stable(body); if(meta[k]?.hash!==h||meta[k]?.removed) meta[k]={updated:now,hash:h}; }
- for(const k of Object.keys(meta)) if(!(k in rows) && !meta[k].removed) meta[k]={updated:now,removed:true};
+ const meta=cloudMeta(), rows=journalToRows(next);
+ const start=L=>!L?{seen:"",base:""}:L.dirty?{seen:L.seen,base:L.base,old:L.old}:L.seen!==undefined?{seen:L.seen,base:L.removed?"":L.hash}:{seen:L.updated,base:L.removed?"":L.hash,old:1};
+ for(const [k,body] of Object.entries(rows)){ const h=stable(body), L=meta[k]; if(L?.hash!==h||L?.removed) meta[k]={updated:after(L?.updated),hash:h,dirty:1,...start(L)}; }
+ for(const k of Object.keys(meta)) if(!(k in rows) && !meta[k].removed) meta[k]={updated:after(meta[k].updated),removed:true,dirty:1,...start(meta[k])};
  saveCloudMeta(meta);
  Cloud.queue();
+}
+const isBlank=v=>v==null||v===""||(Array.isArray(v)?!v.length:typeof v==="object"&&!Object.keys(v).length);
+const sameValue=(a,b)=>(isBlank(a)&&isBlank(b))||stable(a)===stable(b);
+const isPlain=v=>Boolean(v)&&typeof v==="object"&&!Array.isArray(v);
+/* lists where single items are added and removed; every other list (a review, a hand-made ranking) is kept whole */
+const MERGE_LISTS=new Set(["deleted","favorites","wantRemoved","wantAdded","series","tags","quotes","rereads"]);
+function mergeValue(base,mine,theirs,mineNewer,key){
+ if(sameValue(mine,theirs)) return mine===undefined?theirs:mine;
+ if(sameValue(base,mine)) return theirs;
+ if(sameValue(base,theirs)) return mine;
+ if(isPlain(mine)&&isPlain(theirs)){
+  const out={};
+  for(const k of new Set([...Object.keys(theirs),...Object.keys(mine)])){ const v=mergeValue(isPlain(base)?base[k]:undefined,mine[k],theirs[k],mineNewer,k); if(v!==undefined) out[k]=v; }
+  return out;
+ }
+ if(MERGE_LISTS.has(key)&&Array.isArray(mine)&&Array.isArray(theirs)){
+  const idOf=x=>isPlain(x)?String(x.id||x.title||x.text||stable(x)):stable(x);
+  const index=list=>new Map((Array.isArray(list)?list:[]).map(x=>[idOf(x),x]));
+  const [first,second]=mineNewer?[mine,theirs]:[theirs,mine], b=index(base), f=index(first), o=index(second), m=index(mine), t=index(theirs);
+  return [
+   ...first.filter(x=>o.has(idOf(x))||!b.has(idOf(x))).map(x=>{ const id=idOf(x); return isPlain(x)&&m.has(id)&&t.has(id)?mergeValue(b.get(id),m.get(id),t.get(id),mineNewer):x; }),
+   ...second.filter(x=>!f.has(idOf(x))&&!b.has(idOf(x)))
+  ];
+ }
+ return mineNewer?(mine===undefined?theirs:mine):(theirs===undefined?mine:theirs);
+}
+const sameRow=(a,b)=>{ const trim=o=>isPlain(o)?Object.fromEntries(Object.entries(o).filter(([,v])=>!isBlank(v))):o; return stable(trim(a))===stable(trim(b)); };
+/* Compare this device's rows with the cloud's. Returns the combined rows and which of them still have to be sent. */
+function mergeRows(localRows,meta,remote){
+ const merged={}, push=[]; let changed=false;
+ for(const k of new Set([...Object.keys(localRows),...Object.keys(meta),...remote.keys()])){
+  const L=meta[k], R=remote.get(k), here=k in localRows, body=localRows[k], lu=L?.updated||"", ru=R?.updated||"";
+  const seen=L?(L.seen??lu):"";
+  const dirty=L?(L.dirty?true:L.seen===undefined?lu>ru:ru<seen||(here&&Boolean(L.hash)&&L.hash!==stable(body))):here;
+  const take=()=>{
+   if(R.removed){ if(here) changed=true; meta[k]={updated:ru,seen:ru,removed:true}; return; }
+   merged[k]=R.body; if(!here||stable(R.body)!==stable(body)) changed=true;
+   meta[k]={updated:ru,seen:ru,hash:stable(R.body)};
+  };
+  const send=v=>{
+   if(v===undefined){ meta[k]={updated:after(lu,ru),removed:true,dirty:1,seen:ru,base:R&&!R.removed?stable(R.body):""}; push.push({key:k,data:{removed:true,updated:meta[k].updated}}); return; }
+   merged[k]=v; if(!here||stable(v)!==stable(body)) changed=true;
+   meta[k]={updated:after(lu,ru),hash:stable(v),dirty:1,seen:ru,base:R&&!R.removed?stable(R.body):""};
+   push.push({key:k,data:{body:v,updated:meta[k].updated}});
+  };
+  if(!R){ if(here) send(body); else if(L?.removed) meta[k]={updated:lu,seen:lu,removed:true}; continue; }
+  if(!dirty){ if(ru>seen||here!==!R.removed) take(); else { if(here) merged[k]=body; meta[k]=here?{updated:ru,seen:ru,hash:stable(body)}:{updated:ru,seen:ru,removed:true}; } continue; }
+  const mine=here?body:undefined;
+  if(ru===seen||(L&&(L.old||L.seen===undefined)&&ru<seen)||(L&&L.seen===undefined)){ if(mine===undefined&&R.removed) take(); else send(mine); continue; }
+  /* changed here and on another device since the last sync */
+  const newer=lu>ru;
+  if(mine===undefined||R.removed){ if(newer) send(mine); else take(); continue; }
+  let old; try { old=JSON.parse((L?.dirty?L.base:L?.hash)||"null"); } catch {}
+  const both=mergeValue(old,mine,R.body,newer);
+  if(sameRow(both,R.body)) take(); else send(both);
+ }
+ return {merged,push,changed};
 }
 const Cloud={
  client:null,user:null,status:"off",message:"",timer:null,chain:Promise.resolve(),lastSync:"",
  configured(){ return /^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(CLOUD_CFG.url)&&CLOUD_CFG.key.length>20; },
  async init(){
   if(!this.configured()){ this.status="unconfigured"; return cloudBadge(); }
-  if(!window.supabase?.createClient){ this.status="offline"; this.message="Sync needs an internet connection."; return cloudBadge(); }
+  if(!window.supabase?.createClient){
+   this.status="offline"; this.message="Sync needs an internet connection. It starts by itself once you’re back online.";
+   /* opened without a connection: fetch the sync library as soon as there is one */
+   window.addEventListener("online",()=>{ if(this.client) return; const tag=document.createElement("script"); tag.src=CLOUD_LIB; tag.onload=()=>{ if(!this.client) this.init(); }; document.head.append(tag); },{once:true});
+   return cloudBadge();
+  }
   this.client=window.supabase.createClient(CLOUD_CFG.url.replace(/\/$/,""),CLOUD_CFG.key,{auth:{persistSession:true,autoRefreshToken:true,storageKey:"vgd-cloud-auth"}});
   try { const {data}=await this.client.auth.getSession(); this.user=data.session?data.session.user:null; } catch { this.user=null; }
   this.client.auth.onAuthStateChange((ev,s)=>{ const was=this.user?.id; this.user=s?s.user:null; cloudBadge(); if(this.user && this.user.id!==was) this.sync(); });
@@ -2819,54 +3027,77 @@ const Cloud={
   if(error) throw error;
   return this.client.storage.from("diary-photos").getPublicUrl(path).data.publicUrl;
  },
- /* Move pictures picked on this device into cloud storage, so every device can show them. */
- async uploadAll(j){
-  let changed=false; const seen=new Map();
-  const fix=async(obj,key)=>{ const v=obj[key]; if(typeof v==="string"&&v.startsWith("data:")){ if(!seen.has(v)) seen.set(v,await this.uploadPhoto(v)); obj[key]=seen.get(v); changed=true; } };
-  for(const b of j.books) for(let i=0;i<(b.images||[]).length;i++) await fix(b.images,i);
-  for(const ch of Object.values(j.edits)) for(let i=0;i<(ch.images||[]).length;i++) await fix(ch.images,i);
-  for(const map of [j.authorPhotos,j.characterPhotos]) for(const k of Object.keys(map||{})) await fix(map,k);
-  return changed;
+ /* Move pictures picked on this device into cloud storage, so every device can show them.
+    The diary may be edited while they upload, so the addresses are swapped in afterwards. */
+ async uploadAll(){
+  const found=new Set(), swap=(v,fn)=>{ if(typeof v==="string") return v.startsWith("data:image/")?fn(v):v; if(Array.isArray(v)) return v.map(x=>swap(x,fn)); if(isPlain(v)) return Object.fromEntries(Object.entries(v).map(([k,x])=>[k,swap(x,fn)])); return v; };
+  swap(journal,v=>{ found.add(v); return v; });
+  if(!found.size) return;
+  const done=new Map(); for(const v of found) done.set(v,await this.uploadPhoto(v));
+  const next=swap(journal,v=>done.get(v)||v);
+  if(saveJournal(next)){ journal=next; refreshJournal(); }
+ },
+ /* all rows of this diary; the server hands out at most 1000 per request */
+ async fetchRows(){
+  const rows=new Map(), page=1000;
+  for(let from=0;;from+=page){
+   const {data,error}=await this.client.from("diary_items").select("key,data").like("key",CLOUD_PREFIX+"%").order("key").range(from,from+page-1);
+   if(error) throw error;
+   for(const r of data||[]) rows.set(r.key,r.data);
+   if((data||[]).length<page) return rows;
+  }
  },
  sync(){ return this.run(async()=>{
   if(!this.user) return;
   if(!navigator.onLine){ this.status="offline"; this.message="Offline. Changes are kept on this device and sync when you’re back online."; return cloudBadge(); }
   this.status="syncing"; cloudBadge();
-  let local=structuredClone(journal);
-  if(await this.uploadAll(local)){ if(saveJournal(local)) { journal=local; refreshJournal(); } local=structuredClone(journal); }
-  const {data,error}=await this.client.from("diary_items").select("key,data").like("key",CLOUD_PREFIX+"%");
-  if(error) throw error;
-  const remote=new Map((data||[]).map(r=>[r.key,r.data]));
-  const meta=cloudMeta(), localRows=journalToRows(local), merged={}, push=[];
-  let localChanged=false;
-  const keys=new Set([...Object.keys(localRows),...Object.keys(meta),...remote.keys()]);
-  for(const k of keys){
-   const L=meta[k], R=remote.get(k), lu=L?.updated||"", ru=R?.updated||"";
-   if(R && ru>lu){
-    if(R.removed){ if(k in localRows) localChanged=true; meta[k]={updated:ru,removed:true}; }
-    else { merged[k]=R.body; if(stable(R.body)!==stable(localRows[k])) localChanged=true; meta[k]={updated:ru,hash:stable(R.body)}; }
-   } else if(lu>ru){
-    if(L.removed){ push.push({key:k,data:{removed:true,updated:lu}}); }
-    else if(k in localRows){ merged[k]=localRows[k]; push.push({key:k,data:{body:localRows[k],updated:lu}}); }
-   } else if(k in localRows) merged[k]=localRows[k];
+  await this.uploadAll();
+  const remote=await this.fetchRows();
+  /* from here to the save nothing waits, so an edit made meanwhile can't be overwritten */
+  adoptStored();
+  const meta=cloudMeta(), {merged,push,changed}=mergeRows(journalToRows(journal),meta,remote);
+  if(changed){
+   const next=normalizeJournal(rowsToJournal(merged)), raw=JSON.stringify(next);
+   try { localStorage.setItem(journalKey,raw); } catch { throw new Error("this browser’s storage is full, so changes from your other devices couldn’t be saved here."); }
+   journalRaw=raw; journal=next; favorites=defaultFavorites(); refreshJournal();
   }
+  if(!saveCloudMeta(meta)) throw new Error("this browser’s storage is full.");
+  if(changed) showNewData();
   for(const p of push){
    const {error:e}=await this.client.from("diary_items").upsert({user_id:this.user.id,key:p.key,data:p.data,updated_at:new Date().toISOString()});
    if(e) throw e;
-  }
-  saveCloudMeta(meta);
-  if(localChanged){
-   const next=normalizeJournal(rowsToJournal(merged));
-   try { localStorage.setItem(journalKey,JSON.stringify(next)); } catch {}
-   journal=next; favorites=defaultFavorites(); refreshJournal();
-   if(cloudEditingNow()) cloudPendingRender=true; else refreshView();
+   const m=cloudMeta(), L=m[p.key], sent=p.data.updated; if(!L) continue;
+   if(L.updated===sent) m[p.key]=p.data.removed?{updated:sent,seen:sent,removed:true}:{updated:sent,seen:sent,hash:L.hash};
+   else m[p.key]={...L,seen:sent,base:p.data.removed?"":stable(p.data.body)};
+   saveCloudMeta(m);
   }
   this.status="synced"; this.message=""; this.lastSync=new Date().toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}); cloudBadge();
  }); }
 };
-let cloudPendingRender=false;
-function cloudEditingNow(){ return Boolean(le || sheetDraft || document.querySelector("#log-book[open]") || document.querySelector("#picker[open]")); }
-document.addEventListener("close",()=>{ if(cloudPendingRender && !cloudEditingNow()){ cloudPendingRender=false; refreshView(); } },true);
+/* Something is half typed or being edited: don't redraw or reload underneath it. */
+function editingNow(){
+ if(le || sheetDraft || document.querySelector("#log-book[open],#picker[open]")) return true;
+ const seen=e=>e.getClientRects().length>0;
+ if([...document.querySelectorAll(".want-form,.plan-form,.series-edit,.series-add,.reread-form")].some(seen)) return true;
+ if([...document.querySelectorAll(".quote-form textarea")].some(t=>seen(t)&&t.value.trim())) return true;
+ return Boolean(document.activeElement?.matches("main input,main textarea,dialog input,dialog textarea"));
+}
+let idleTimer=null; const idleJobs=new Map();
+function whenIdle(name,job){
+ if(!editingNow()){ idleJobs.delete(name); job(); return; }
+ idleJobs.set(name,job);
+ idleTimer??=setInterval(()=>{ if(editingNow()) return; clearInterval(idleTimer); idleTimer=null; const jobs=[...idleJobs.values()]; idleJobs.clear(); jobs.forEach(j=>j()); },800);
+}
+/* redraw the page, and the open book or series, with what just arrived */
+function showNewData(){ whenIdle("redraw",()=>{ refreshView(); refreshDetail(); }); }
+/* another window of the diary (app and browser tab, say) saved something: continue from that, not from an old copy */
+function adoptStored(){
+ let raw=null; try { raw=localStorage.getItem(journalKey); } catch { return; }
+ if(raw===null||raw===journalRaw) return;
+ journalRaw=raw; journal=loadJournal(); favorites=defaultFavorites(); refreshJournal(); showNewData();
+}
+window.addEventListener("storage",e=>{ if(e.key===journalKey) adoptStored(); });
+document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") adoptStored(); });
 function dataUrlBlob(url){
  const [head,data]=url.split(","); const mime=(head.match(/data:([^;]+)/)||[])[1]||"image/webp";
  const bin=atob(data), arr=new Uint8Array(bin.length); for(let i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
@@ -2892,7 +3123,7 @@ function renderCloudDialog(){
  <p class="muted">${s==="synced"?`Everything is synced${Cloud.lastSync?` (last at ${esc(Cloud.lastSync)})`:""}. Changes you make here appear on your other devices next time they open the diary.`:s==="syncing"?"Syncing…":s==="offline"?esc(Cloud.message):s==="error"?`Sync problem: ${esc(Cloud.message)}`:""}</p>
  <div class="actions"><button class="btn primary" type="button" data-cloud-sync>Sync now</button><button class="btn" type="button" data-cloud-out>Sign out</button></div>`;
 }
-function openCloud(){ renderCloudDialog(); document.getElementById("cloud-dialog").showModal(); }
+function openCloud(){ renderCloudDialog(); openDialog(document.getElementById("cloud-dialog")); }
 document.addEventListener("click",e=>{
  const b=e.target.closest("button"); if(!b) return;
  if(b.id==="cloud-button") openCloud();
@@ -2918,8 +3149,9 @@ if("serviceWorker" in navigator && location.protocol==="https:"){
  navigator.serviceWorker.register("sw.js").then(reg=>{
   document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible") reg.update().catch(()=>{}); });
  }).catch(()=>{});
+ /* an update arrived: reload, but not while something is open or being edited */
  let reloading=false;
- const reloadNow=()=>{ if(reloading) return; if(document.querySelector("dialog[open]")){ window.addEventListener("hashchange",reloadNow,{once:true}); document.querySelectorAll("dialog").forEach(d=>d.addEventListener("close",reloadNow,{once:true})); return; } reloading=true; location.reload(); };
+ const reloadNow=()=>{ if(reloading) return; if(editingNow()||document.querySelector("dialog[open]")){ setTimeout(reloadNow,1000); return; } reloading=true; location.reload(); };
  navigator.serviceWorker.addEventListener("controllerchange",()=>{ if(hadController) reloadNow(); });
 }
 
