@@ -824,7 +824,7 @@ function statistics(){
  const counts = (key) => [...scope.reduce((m,b)=>{const v=(b[key]||"").trim(); if(v) m.set(v,(m.get(v)||0)+1); return m;},new Map())].sort((a,b)=>b[1]-a[1]).slice(0,8);
  const seriesCounts = counts("series");
  const authorCounts = [...scope.reduce((map,b)=>{for(const a of splitAuthors(b.author)) map.set(a,(map.get(a)||0)+1); return map;},new Map())].sort((a,b)=>b[1]-a[1]).slice(0,8);
- return `<div class="title-row"><h1>Statistics</h1><select id="stats-year" aria-label="Year"><option value="">All time</option>${years.map(yr=>`<option ${String(yr)===statsYear?"selected":""}>${yr}</option>`).join("")}</select></div>
+ return `<div class="title-row"><h1>Statistics</h1><select id="stats-year" aria-label="Year"><option value="">All time</option>${[...new Set([...years,thisYear])].sort((a,b)=>b-a).map(yr=>`<option ${String(yr)===statsYear?"selected":""}>${yr}</option>`).join("")}</select></div>
  ${metrics([[scope.length,"Entries"],[finished.length,"Finished"],[avg+"/10","Average rating"],[scope.filter(b=>b.rating===10).length,"Perfect scores"]])}
  <div class="columns">
   ${y?goalPanel(y):""}
