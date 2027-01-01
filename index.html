@@ -286,7 +286,7 @@ button.award-winner:hover strong{color:var(--gold)}
 .reads{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.reads li{display:flex;align-items:center;gap:12px;padding:7px 10px;background:#191a1c;border-radius:6px}.reads li span{flex:1}.reads b{font:1.05rem var(--serif);font-weight:400}
 .reread-form{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0}
 .detail-quotes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.detail-quotes li{position:relative;padding:10px 40px 10px 14px;border-left:3px solid var(--gold);background:#191a1c;border-radius:0 6px 6px 0}.detail-quotes blockquote{margin:0;font:1.05rem/1.5 var(--serif);font-style:italic}.detail-quotes .icon{position:absolute;top:6px;right:6px}
-.series-review .review-body{margin:0 0 12px}.sr-rating{margin:0 0 8px}.sr-rating b{font:1.9rem/1 var(--serif);font-weight:400}.series-review-form{display:grid;gap:12px}.series-review-form label{display:grid;gap:5px;font-size:.82rem;color:var(--muted)}.series-review-form input,.series-review-form textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;width:100%;min-width:0}.series-review-form input{max-width:260px}.series-review-form textarea{font-size:1rem;line-height:1.55;resize:vertical;min-height:180px}.series-review-form input:focus,.series-review-form textarea:focus{border-color:var(--gold);outline:none}.series-review-form p{margin:0}.series-review-form .actions{flex-wrap:wrap}
+.series-dates{margin:4px 0 0}.series-review .review-body{margin:0 0 12px}.sr-rating{margin:0 0 8px}.sr-rating b{font:1.9rem/1 var(--serif);font-weight:400}.series-review-form{display:grid;gap:12px}.series-review-form label{display:grid;gap:5px;font-size:.82rem;color:var(--muted)}.series-review-form input,.series-review-form textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;width:100%;min-width:0}.series-review-form input{max-width:260px}.series-review-form textarea{font-size:1rem;line-height:1.55;resize:vertical;min-height:180px}.series-review-form input:focus,.series-review-form textarea:focus{border-color:var(--gold);outline:none}.series-review-form p{margin:0}.series-review-form .actions{flex-wrap:wrap}
 .quote-form{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:start}.quote-form textarea,.quote-form input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;resize:vertical}.quote-form textarea:focus,.quote-form input:focus{border-color:var(--gold);outline:none}
 .diff{display:inline-block;min-width:3.2em;text-align:center;border-radius:4px;padding:1px 6px;font-size:.8rem;font-weight:650}.diff.up{background:#25272a;color:#8fd3b0}.diff.down{background:#27292c;color:#f28b82}.diff.flat{background:#232427;color:var(--muted)}
 /* profile extras */
@@ -1817,10 +1817,19 @@ function seriesEditTools(s){
 function seriesByName(name){ return seriesStats().find(s=>s.name===name)||seriesStats().find(s=>seriesMatch(s.name,name)); }
 /* ----- review of a whole series ----- */
 const dateNote=p=>/^[\d.\s–—-]+$/.test(String(p));
+/* Dates of a series come from its books: start of the first one until the end of the last one. A book without a start date counts from its finish date. */
+function seriesDates(s){
+ const books=[...s.done,...s.reading], from=books.map(b=>b.start||b.end).filter(Boolean).sort()[0], to=s.done.map(b=>b.end||b.start).filter(Boolean).sort().at(-1);
+ if(!from) return "";
+ if(!to) return `Started ${date(from)}`;
+ return (from===to?date(to):`${date(from)} – ${date(to)}`)+(s.reading.length?" · still reading":"");
+}
+/* the dates typed at the top of old series notes are only used when the books have none */
+const seriesText=s=>(s.sj?.body||[]).filter(p=>!(dateNote(p)&&seriesDates(s)));
 const seriesReviewed=s=>Boolean(s.sj&&(s.sj.rating!=null||(s.sj.body||[]).some(p=>String(p).trim()&&!dateNote(p))));
 let seriesDraft=null; /* {name,rating,text,changed}: kept while you write, also when the window is closed in between */
 function seriesReviewPart(s){
- const body=s.sj?.body||[], has=seriesReviewed(s);
+ const body=seriesText(s), has=seriesReviewed(s);
  if(seriesDraft?.name===s.name) return `<section class="series-review">${heading("Your series review")}<form class="series-review-form" data-series-review="${esc(s.name)}"><label>Rating for the whole series, out of 10<input type="number" name="rating" min="1" max="10" step="0.1" inputmode="decimal" value="${esc(seriesDraft.rating)}" placeholder="${s.avg==null?"Unrated":`Your books average ${fmtRating(s.avg)}`}"></label><label>Review<textarea name="text" rows="9" maxlength="30000" placeholder="What did you think of the series as a whole?">${esc(seriesDraft.text)}</textarea></label><p class="muted small">Leave an empty line to start a new paragraph.</p><div class="actions"><button class="btn primary">Save review</button><button type="button" class="btn" data-sr-cancel>Cancel</button>${has?`<button type="button" class="btn ghost" data-sr-delete>Delete review</button>`:""}</div><p class="small sr-msg" role="status"></p></form></section>`;
  return `<section class="series-review">${heading("Your series review")}${s.sj?.rating!=null?`<p class="sr-rating"><b style="color:${ratingInk(s.sj.rating)}">${fmtRating(s.sj.rating)}</b> <small class="muted">out of 10 for the whole series</small></p>`:""}${body.length?`<div class="review-body">${body.map(p=>`<p${dateNote(p)?' class="muted small"':""}>${esc(p)}</p>`).join("")}</div>`:""}<button type="button" class="btn small ${has?"ghost":"primary"}" data-sr-edit>✎ ${has?"Edit series review":"Write a series review"}</button></section>`;
 }
@@ -1834,7 +1843,7 @@ function saveSeriesReview(name,review){
 }
 document.addEventListener("click",event=>{
  const b=event.target.closest("[data-sr-edit],[data-sr-cancel],[data-sr-delete]"); if(!b||!seriesShown) return;
- if(b.hasAttribute("data-sr-edit")){ const sj=seriesByName(seriesShown)?.sj; seriesDraft={name:seriesShown,rating:sj?.rating??"",text:(sj?.body||[]).join("\n\n"),changed:false}; reshowSeries(); const t=document.querySelector(".series-review-form textarea"); t?.focus({preventScroll:true}); t?.setSelectionRange(t.value.length,t.value.length); document.querySelector(".series-review")?.scrollIntoView({block:"nearest"}); }
+ if(b.hasAttribute("data-sr-edit")){ const s=seriesByName(seriesShown); seriesDraft={name:seriesShown,rating:s?.sj?.rating??"",text:s?seriesText(s).join("\n\n"):"",changed:false}; reshowSeries(); const t=document.querySelector(".series-review-form textarea"); t?.focus({preventScroll:true}); t?.setSelectionRange(t.value.length,t.value.length); document.querySelector(".series-review")?.scrollIntoView({block:"nearest"}); }
  else if(b.hasAttribute("data-sr-cancel")){ if(seriesDraft?.changed&&!confirmTap(b,"Discard changes?")) return; seriesDraft=null; reshowSeries(); }
  else if(confirmTap(b,"Delete it?")&&!saveSeriesReview(seriesShown,{body:[],rating:null})) document.querySelector(".sr-msg").textContent="Couldn’t save: this browser’s storage is full.";
 });
@@ -1859,6 +1868,7 @@ function showSeries(name){
  const status=s.complete?"Complete":s.dropped?"Dropped":s.reading.length?"Reading":s.read?"In progress":"Not started";
  document.querySelector("#review").innerHTML=`<div class="review-head series-head">${media({images:s.image?[s.image]:[]},s.name,"series-dlg-cover")}<div><span class="eyebrow">Series · ${status}</span><h2 id="detail-title">${esc(s.name)}</h2>
   <p class="muted">${s.authors.map(a=>`<a class="author-link" href="${authorHref(a)}">${esc(a)}</a>`).join(" & ")}</p>
+  ${seriesDates(s)?`<p class="muted small series-dates">${esc(seriesDates(s))}</p>`:""}
   <div class="series-progress"><span class="bar" aria-hidden="true"><i style="width:${pct}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""} read</span></div>
   <div class="series-rate"><b style="color:${ratingInk(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>your average</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
   ${!s.complete&&!s.reading.length&&s.next?`<p class="series-next"><span class="muted">Up next:</span> ${esc(s.next)}</p>`:""}
