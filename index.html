@@ -548,6 +548,14 @@ button.yir-stat{font:inherit;color:inherit;text-align:left;cursor:pointer}button
 .finish-form,.finish-result{display:grid;gap:18px}.finish-form p,.finish-result p,.finish-form h3,.finish-form h2{margin:0}.finish-head{display:grid;grid-template-columns:84px minmax(0,1fr);gap:18px;align-items:center}.finish-cover{width:84px;aspect-ratio:2/3}.finish-form label{display:grid;gap:6px;font-size:.85rem;color:var(--muted)}.finish-form textarea,.finish-form input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:1rem;width:100%;min-width:0;resize:vertical}.finish-form input[type=date]{max-width:210px}
 .finish-rate{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}.finish-rate-top{display:flex;justify-content:space-between;align-items:baseline;min-height:2.2rem}.finish-score{color:var(--muted)}.finish-score b{font:2rem/1 var(--serif);font-weight:400}.finish-picks{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.finish-picks .exp-pick{flex:1 1 300px;grid-template-columns:repeat(10,minmax(0,1fr))}.finish-picks .exp-pick button,.finish-half{height:42px;background:var(--panel)}.finish-picks .exp-pick button.active{background:var(--gold)}.finish-half{border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:0 14px;cursor:pointer;font:inherit}.finish-half.active{border-color:var(--gold);color:var(--gold)}.finish-half:disabled{opacity:.4;cursor:default}.finish-verdict{line-height:1.8;color:var(--muted)}.finish-verdict b,.finish-verdict strong{color:var(--text)}.finish-err{color:#f28b82}
 .finish-big{font:4.2rem/1 var(--serif)}.finish-big small{font-size:1.3rem;color:var(--muted)}.finish-next{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}.finish-next strong{display:block;font-weight:500}
+
+/* favorites shelf */
+.favs{margin:26px 0 38px;padding:20px 24px 24px;border:1px solid color-mix(in srgb,var(--gold) 28%,var(--line));border-radius:var(--radius);background:radial-gradient(ellipse at 12% 0,color-mix(in srgb,var(--gold) 11%,transparent),transparent 62%),var(--panel)}.favs .section-title{margin-top:0}
+.fav-row{list-style:none;margin:0;padding:4px 2px 8px;display:grid;grid-auto-flow:column;grid-auto-columns:calc((100% - 5*18px)/6);gap:18px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;scrollbar-color:var(--line) transparent}.fav-row>li{scroll-snap-align:start;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}.fav-row .book{width:100%}
+.fav-tools{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}.fav-tools button{height:36px;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text);font:inherit;cursor:pointer}.fav-tools button:hover:not(:disabled){border-color:var(--gold)}.fav-tools button:disabled{opacity:.3;cursor:default}
+.fav-add{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}.fav-add input{flex:1 1 220px;max-width:420px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:1rem}.home-metrics{margin-top:34px}
+@media(min-width:701px){.hero{min-height:0;padding:14px 44px}.hero h1{font-size:clamp(2.8rem,5vw,4.4rem);margin:.16em 0}.hero p{margin:.7rem 0 0}.hero-art{max-width:390px;padding:20px 24px;justify-self:end}}
+@media(max-width:700px){.favs{margin:16px 0 28px;padding:14px 0 14px 14px}.favs .section-title,.fav-add{padding-right:14px}.fav-row{grid-auto-columns:38%;gap:12px;padding-right:14px}}
 </style>
 </head>
 <body>
@@ -772,17 +780,41 @@ setInterval(()=>{
  pre.onerror=()=>heroBad.add(src);
  pre.src=src;
 },7000);
+/* ----- favorites: the shelf at the top of the profile, in your own order ----- */
+let favEditing=false;
+function favoritesShelf(){
+ const picks=favorites.map(t=>entries.find(b=>b.title===t)).filter(Boolean);
+ const tools=(b,i)=>`<div class="fav-tools"><button type="button" data-fav-move="${ids.get(b)}:-1" aria-label="Move ${esc(b.title)} forward" ${i?"":"disabled"}>←</button><button type="button" data-fav-drop="${ids.get(b)}" aria-label="Take ${esc(b.title)} off the shelf">×</button><button type="button" data-fav-move="${ids.get(b)}:1" aria-label="Move ${esc(b.title)} back" ${i<picks.length-1?"":"disabled"}>→</button></div>`;
+ return `<section class="favs ${favEditing?"editing":""}"><div class="section-title"><h2>My favorites</h2><button type="button" class="btn small ${favEditing?"primary":"ghost"}" data-fav-edit aria-pressed="${favEditing}">${favEditing?"Done":"✎ Arrange"}</button></div>
+ ${picks.length?`<ol class="fav-row" tabindex="-1">${picks.map((b,i)=>`<li>${card(b)}${favEditing?tools(b,i):""}</li>`).join("")}</ol>`:'<p class="muted">Your shelf is empty. Press Arrange to put books on it, or use “☆ Add to favorites” on any book.</p>'}
+ ${favEditing?`<form class="fav-add"><input name="title" list="fav-titles" maxlength="300" placeholder="Add a book from your diary" aria-label="Add a book from your diary" autocomplete="off"><datalist id="fav-titles">${ordered.filter(b=>!favorites.includes(b.title)).map(b=>`<option value="${esc(b.title)}">${esc(b.author||"")}</option>`).join("")}</datalist><button class="btn small">Add</button><span class="small muted" role="status"></span></form>`:""}</section>`;
+}
+function redrawFavs(focus){ const old=document.querySelector(".favs"); if(!old) return; const x=old.querySelector(".fav-row")?.scrollLeft||0; old.outerHTML=favoritesShelf(); const row=document.querySelector(".fav-row"); if(row) row.scrollLeft=x; if(focus){ const e=document.querySelector(focus); e?.focus({preventScroll:true}); e?.closest("li")?.scrollIntoView({block:"nearest",inline:"nearest"}); } }
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-fav-edit],[data-fav-move],[data-fav-drop]"); if(!b) return;
+ if(b.hasAttribute("data-fav-edit")){ favEditing=!favEditing; redrawFavs("[data-fav-edit]"); return; }
+ const [id,step]=(b.dataset.favMove||b.dataset.favDrop).split(":").map(Number), title=all[id]?.title, shown=favorites.filter(t=>entries.some(e=>e.title===t)), at=shown.indexOf(title); if(at<0) return;
+ if(b.dataset.favDrop!==undefined) shown.splice(at,1); else { const to=at+step; if(to<0||to>=shown.length) return; shown.splice(at,1); shown.splice(to,0,title); }
+ favorites=shown; saveFavorites(); redrawFavs(b.dataset.favMove?`[data-fav-move="${id}:${step}"]:not(:disabled),[data-fav-move="${id}:${-step}"]`:"[data-fav-edit]");
+});
+document.addEventListener("submit",event=>{
+ const f=event.target.closest(".fav-add"); if(!f) return; event.preventDefault();
+ const t=f.elements.title.value.trim(); if(!t) return;
+ const book=entries.find(b=>b.title===t)||entries.find(b=>norm(b.title)===norm(t)), say=m=>{ const e=document.querySelector(".fav-add [role=status]"); if(e) e.textContent=m; };
+ if(!book){ say("No diary entry with that title. Pick one from the suggestions."); return; }
+ if(favorites.includes(book.title)){ say("That one is already on your shelf."); return; }
+ favorites=[...favorites,book.title]; saveFavorites(); redrawFavs(".fav-add input"); const row=document.querySelector(".fav-row"); if(row) row.scrollLeft=row.scrollWidth; say(`Added “${book.title}”.`);
+});
 function profile(){
  const art = heroPicks(3);
- const picks = favorites.map(t=>entries.find(b=>b.title===t)).filter(Boolean);
  const reading = ordered.filter(isReading), held = ordered.filter(isOnHold);
  return `<div class="hero"><div class="hero-copy"><span class="eyebrow">Christopher Müller</span><h1>Book <em>Diary</em></h1><p>Books, comics, manga, and audio dramas.</p></div><div class="hero-art" aria-hidden="true">${art.map(src=>`<img src="${esc(src)}" alt="" onerror="heroFail(this)">`).join("")}</div></div>
- ${metrics([[entries.length,"Library entries"],[finishedIn(thisYear).length,`Finished in ${thisYear}`],[average+"/10","Average rating"],[wantList().length,"Want to read"]])}
+ ${favoritesShelf()}
  <div class="split"><section class="flush">${readingHeading()}${reading.length?`<div class="rows">${reading.slice(0,4).map(readRow).join("")}</div>${reading.length>4?`<details class="on-hold"><summary>Also open <span>${reading.length-4}</span></summary><div class="rows">${reading.slice(4).map(readRow).join("")}</div></details>`:""}`:`<p class="muted">Nothing on the go. Add a book, or mark an entry as “Currently reading” in its editor.</p>`}${held.length?`<details class="on-hold"><summary>On hold <span>${held.length}</span></summary><div class="rows">${held.map(entry).join("")}</div></details>`:""}</section><section class="flush">${heading("This year")}${goalPanel()}</section></div>
+<div class="home-metrics">${metrics([[entries.length,"Library entries"],[finishedIn(thisYear).length,`Finished in ${thisYear}`],[average+"/10","Average rating"],[wantList().length,"Want to read"]])}</div>
  ${expectationHome()}
  ${continueShelf()}
  ${(a=>a?`<section>${a}</section>`:"")(onThisDay())}
- <section>${heading("Favorites")}${picks.length?grid(picks,true):'<p class="muted">Open an entry to add it to your favorites.</p>'}</section>
  <section>${heading("Latest diary entries","diary","View diary")}<div class="rows">${ordered.filter(b=>isDone(b)&&(b.end||b.logged)).slice(0,5).map(entry).join("")}</div></section>`;
 }
 const opts = (first,values) => `<option value="">${first}</option>${values.map(v=>`<option>${esc(v)}</option>`).join("")}`;
@@ -2625,6 +2657,8 @@ dialog.addEventListener("click",event=>{if(event.target===dialog)dialog.close();
 dialog.addEventListener("close",()=>{ if(dialog.open) return; detailBook=null; rereadFormFor=null; seriesShown=null; seriesEditOpen=false; trail=[]; if(pageStale){ pageStale=false; if(!editingNow()) refreshView(); } });
 /* Going back to a page returns to the same filters and the same spot; opening one from the menu starts fresh. */
 history.scrollRestoration="manual";
+/* leaving the profile ends arranging */
+window.addEventListener("hashchange",()=>{ favEditing=false; },true);
 const visits=new Map(); let visit=history.state?.visit, visitY=0;
 const newVisit=()=>{ visit=Date.now().toString(36)+visits.size; history.replaceState({visit},""); };
 if(!visit) newVisit();
@@ -3358,7 +3392,7 @@ const Cloud={
 function editingNow(){
  if(le || sheetDraft || document.querySelector("#log-book[open],#picker[open],#finish-book[open] form")) return true;
  const seen=e=>e.getClientRects().length>0;
- if([...document.querySelectorAll(".want-form,.plan-form,.series-edit,.series-add,.reread-form,.series-review-form")].some(seen)) return true;
+ if([...document.querySelectorAll(".want-form,.plan-form,.series-edit,.series-add,.reread-form,.series-review-form,.fav-add")].some(seen)) return true;
  if([...document.querySelectorAll(".quote-form textarea")].some(t=>seen(t)&&t.value.trim())) return true;
  return Boolean(document.activeElement?.matches("main input,main textarea,dialog input,dialog textarea"));
 }
