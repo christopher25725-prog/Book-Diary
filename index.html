@@ -538,6 +538,16 @@ button.yir-stat{font:inherit;color:inherit;text-align:left;cursor:pointer}button
  .exp-wait li{grid-template-columns:minmax(0,1fr)}.exp-pick{grid-template-columns:repeat(10,minmax(0,1fr))}.exp-pick button{height:40px}
  .hero{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr)!important;min-height:0!important;padding:16px 14px!important;gap:6px!important}.hero h1{font-size:2.3rem;margin:.2em 0 0}.hero p{display:none}.hero .eyebrow{font-size:.62rem}.hero-art{max-width:none!important;margin:0!important;padding:8px 2px!important;gap:5px!important}
  #main .metrics .metric{border-bottom:0}#main .metrics:has(>:nth-child(4)) .metric:nth-child(-n+2){border-bottom:1px solid var(--line)}}
+
+/* guesses */
+.want-guess{display:flex;flex-wrap:wrap;gap:2px 14px;align-items:baseline;font-size:.88rem;margin-top:6px;color:var(--muted)}.want-guess b{font:1.1rem var(--serif);font-weight:400}.want-guess .link-btn{font-size:.88rem}.want-guess small{flex-basis:100%;font-size:.76rem}.want-card .exp-pick{margin:8px 0 2px}.want-sort{max-width:150px}
+.app-says{margin:0}.app-says b{color:var(--text);font-weight:500}.exp-wait li .app-says{grid-column:1/-1}.exp-told span{display:inline}.duel .metrics{margin-bottom:12px}
+.want-card .want-actions{margin-top:10px}.finish-form .actions,.finish-result .actions,.series-review-form .actions{display:flex;flex-wrap:wrap;gap:10px}
+/* just finished */
+.read-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:stretch}.finish-tick{min-width:46px;padding:0!important;font-size:1.15rem;color:var(--green);border-radius:var(--radius)!important}.finish-tick:hover{border-color:var(--green)}
+.finish-form,.finish-result{display:grid;gap:18px}.finish-form p,.finish-result p,.finish-form h3,.finish-form h2{margin:0}.finish-head{display:grid;grid-template-columns:84px minmax(0,1fr);gap:18px;align-items:center}.finish-cover{width:84px;aspect-ratio:2/3}.finish-form label{display:grid;gap:6px;font-size:.85rem;color:var(--muted)}.finish-form textarea,.finish-form input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:inherit;font-size:1rem;width:100%;min-width:0;resize:vertical}.finish-form input[type=date]{max-width:210px}
+.finish-rate{display:grid;gap:10px;padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}.finish-rate-top{display:flex;justify-content:space-between;align-items:baseline;min-height:2.2rem}.finish-score{color:var(--muted)}.finish-score b{font:2rem/1 var(--serif);font-weight:400}.finish-picks{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.finish-picks .exp-pick{flex:1 1 300px;grid-template-columns:repeat(10,minmax(0,1fr))}.finish-picks .exp-pick button,.finish-half{height:42px;background:var(--panel)}.finish-picks .exp-pick button.active{background:var(--gold)}.finish-half{border:1px solid var(--line);border-radius:8px;color:var(--muted);padding:0 14px;cursor:pointer;font:inherit}.finish-half.active{border-color:var(--gold);color:var(--gold)}.finish-half:disabled{opacity:.4;cursor:default}.finish-verdict{line-height:1.8;color:var(--muted)}.finish-verdict b,.finish-verdict strong{color:var(--text)}.finish-err{color:#f28b82}
+.finish-big{font:4.2rem/1 var(--serif)}.finish-big small{font-size:1.3rem;color:var(--muted)}.finish-next{display:grid;grid-template-columns:38px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px;border:1px solid var(--line);border-radius:var(--radius);background:var(--bg)}.finish-next strong{display:block;font-weight:500}
 </style>
 </head>
 <body>
@@ -549,6 +559,7 @@ button.yir-stat{font:inherit;color:inherit;text-align:left;cursor:pointer}button
 <dialog id="cloud-dialog" class="cloud-dialog" aria-label="Sync"><div class="dialog-top"><button class="close" type="button" aria-label="Close sync">×</button></div><div id="cloud-body"></div></dialog>
 <dialog id="backup-dialog" class="backup-dialog" aria-label="Backup"><div class="dialog-top"><button class="close" type="button" aria-label="Close backup">×</button></div><div id="backup-body"></div></dialog>
 <dialog id="log-book" aria-labelledby="log-title"><div class="dialog-top"><button class="close" type="button" aria-label="Close entry editor">×</button></div><div id="log-content"></div></dialog>
+<dialog id="finish-book" aria-labelledby="finish-title"><div class="dialog-top"><button class="close" type="button" aria-label="Close">×</button></div><div id="finish-body"></div></dialog>
 <script src="data.js"></script>
 <script>
 "use strict";
@@ -727,6 +738,7 @@ const card = b => `<button class="book" data-id="${ids.get(b)}" title="${esc(b.t
 const grid = (records, shelf=false) => `<div class="grid ${shelf?"shelf":""}">${records.map(card).join("")}</div>`;
 const entryDate = b => isDropped(b) ? " · Dropped"+(progressText(b)?" at "+progressText(b):"") : isOnHold(b) ? " · On hold"+(b.start?" since starting "+date(b.start):"") : isReading(b) ? (b.start?" · Started "+date(b.start):" · Reading") : b.end?" · "+date(b.end):b.logged?" · Added "+date(b.logged):b.dateLabel?" · "+esc(b.dateLabel):"";
 const entry = b => `<button class="entry" data-id="${ids.get(b)}">${cover(b)}<span><strong>${esc(b.title)}</strong><small>${esc(b.kind)}${entryDate(b)}</small></span>${score(b)}</button>`;
+const readRow = b => `<div class="read-row">${entry(b)}<button type="button" class="btn finish-tick" data-finish="${ids.get(b)}" aria-label="I finished ${esc(b.title)}" title="I finished it">✓</button></div>`;
 const heading = (title,link,label) => `<div class="section-title"><h2>${title}</h2>${link?`<a href="#${link}">${label}</a>`:""}</div>`;
 const readingHeading = () => `<div class="section-title"><h2>Currently reading</h2><button class="btn small" type="button" data-add-reading>+ Add book</button></div>`;
 const metrics = pairs => `<div class="metrics">${pairs.map(([value,label])=>`<div class="metric"><strong>${value}</strong><small>${label}</small></div>`).join("")}</div>`;
@@ -766,7 +778,7 @@ function profile(){
  const reading = ordered.filter(isReading), held = ordered.filter(isOnHold);
  return `<div class="hero"><div class="hero-copy"><span class="eyebrow">Christopher Müller</span><h1>Book <em>Diary</em></h1><p>Books, comics, manga, and audio dramas.</p></div><div class="hero-art" aria-hidden="true">${art.map(src=>`<img src="${esc(src)}" alt="" onerror="heroFail(this)">`).join("")}</div></div>
  ${metrics([[entries.length,"Library entries"],[finishedIn(thisYear).length,`Finished in ${thisYear}`],[average+"/10","Average rating"],[wantList().length,"Want to read"]])}
- <div class="split"><section class="flush">${readingHeading()}${reading.length?`<div class="rows">${reading.slice(0,4).map(entry).join("")}</div>${reading.length>4?`<details class="on-hold"><summary>Also open <span>${reading.length-4}</span></summary><div class="rows">${reading.slice(4).map(entry).join("")}</div></details>`:""}`:`<p class="muted">Nothing on the go. Add a book, or mark an entry as “Currently reading” in its editor.</p>`}${held.length?`<details class="on-hold"><summary>On hold <span>${held.length}</span></summary><div class="rows">${held.map(entry).join("")}</div></details>`:""}</section><section class="flush">${heading("This year")}${goalPanel()}</section></div>
+ <div class="split"><section class="flush">${readingHeading()}${reading.length?`<div class="rows">${reading.slice(0,4).map(readRow).join("")}</div>${reading.length>4?`<details class="on-hold"><summary>Also open <span>${reading.length-4}</span></summary><div class="rows">${reading.slice(4).map(readRow).join("")}</div></details>`:""}`:`<p class="muted">Nothing on the go. Add a book, or mark an entry as “Currently reading” in its editor.</p>`}${held.length?`<details class="on-hold"><summary>On hold <span>${held.length}</span></summary><div class="rows">${held.map(entry).join("")}</div></details>`:""}</section><section class="flush">${heading("This year")}${goalPanel()}</section></div>
  ${expectationHome()}
  ${continueShelf()}
  ${(a=>a?`<section>${a}</section>`:"")(onThisDay())}
@@ -796,7 +808,7 @@ function scrollBackTo(y){ while(progNext && document.documentElement.scrollHeigh
 let listFilters=null;
 const hasReview=b=>(b.body||[]).some(p=>String(p).trim());
 function collection(isDiary){
- main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort, or show only one kind"><optgroup label="Sort by"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option></optgroup><optgroup label="Show only"><option>Currently reading</option><option>On hold</option><option>Dropped</option><option>Series journals</option></optgroup></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
+ main.innerHTML = `<h1>${isDiary?"Reading Diary":"Library"}</h1><div class="toolbar"><input id="query" type="search" placeholder="Search title, author, or series" aria-label="Search title, author, or series"><select id="kind" aria-label="Format">${opts("All formats",kinds)}</select><select id="year" aria-label="Year">${opts("All years",years)}</select>${allTags().length?`<select id="tag" aria-label="Tag">${opts("All tags",allTags())}</select>`:""}<select id="has-review" aria-label="Reviews"><option value="">All reviews</option><option value="yes">With review (${entries.filter(hasReview).length})</option><option value="no">Without review (${entries.filter(b=>!hasReview(b)).length})</option></select>${isDiary?"":`<select id="sort" aria-label="Sort, or show only one kind"><optgroup label="Sort by"><option>Latest first</option><option>Highest rated</option><option>Title A–Z</option></optgroup><optgroup label="Show only"><option>Finished</option><option>Currently reading</option><option>On hold</option><option>Dropped</option><option>Series journals</option></optgroup></select>`}${isDiary?"":'<a class="btn" href="#book-search">+ Add entry</a>'}</div><p id="count" class="muted" aria-live="polite"></p><div id="results"></div>`;
  const fieldIds = ["query","kind","year","has-review", ...(isDiary?[]:["sort"]), ...(document.getElementById("tag")?["tag"]:[])];
  const [query,kind,year,sort] = ["query","kind","year","sort"].map(id=>document.getElementById(id));
  const tag=document.getElementById("tag"), review=document.getElementById("has-review");
@@ -811,6 +823,7 @@ function collection(isDiary){
    norm(b.title+" "+b.series+" "+(b.author||"")).includes(norm(query.value)));
   if(sort?.value==="Highest rated") list.sort((a,b)=>(b.rating??-1)-(a.rating??-1));
   if(sort?.value==="Title A–Z") list.sort((a,b)=>a.title.localeCompare(b.title));
+  if(sort?.value==="Finished") list = list.filter(isDone);
   if(sort?.value==="Currently reading") list = list.filter(isReading);
   if(sort?.value==="On hold") list = list.filter(isOnHold);
   if(sort?.value==="Dropped") list = list.filter(isDropped);
@@ -2035,14 +2048,18 @@ function wantList(){ return memo("wantList",wantListRaw); }
 function wantListRaw(){ const gone=new Set(journal.wantRemoved||[]); return allWant().filter(w=>!gone.has(w.id)&&!entries.some(b=>norm(b.title)===norm(w.title)&&(!b.author||!w.author||norm(b.author)===norm(w.author)))); }
 let wantQuery="", wantAll=false;
 function wantSection(){
- const list=[...wantList()].sort((a,b)=>String(b.added||"").localeCompare(String(a.added||"")));
+ const newest=(a,b)=>String(b.added||"").localeCompare(String(a.added||"")), num=v=>typeof v==="number"?v:-1;
+ const order={"Newest first":newest,"App’s guess":(a,b)=>num(appGuess(b)?.value)-num(appGuess(a)?.value)||newest(a,b),"Your guess":(a,b)=>num(b.expectation)-num(a.expectation)||num(appGuess(b)?.value)-num(appGuess(a)?.value),"Title A–Z":(a,b)=>a.title.localeCompare(b.title)};
+ const list=[...wantList()].sort(order[wantSort]||newest);
+ const guessLine=w=>{ const g=appGuess(w), you=typeof w.expectation==="number"; return `<div class="want-guess"><span>${g?`App <b style="color:${ratingInk(g.value)}">${fmtRating(g.value)}</b>`:'<span class="muted">App: no clue yet</span>'}</span><button type="button" class="link-btn" data-want-guess="${esc(w.id)}" aria-expanded="${wantGuessing===w.id}">${you?`You <b style="color:${ratingInk(w.expectation)}">${fmtRating(w.expectation)}</b>`:"+ Your guess"}</button>${g?`<small class="muted">${esc(g.why)}</small>`:""}</div>${wantGuessing===w.id?pickRow(w.expectation,`Your guess for ${w.title}`,n=>`data-want-exp="${esc(w.id)}:${n}"`):""}`; };
  const shown=list.filter(w=>!wantQuery||norm(w.title+" "+w.author+" "+(w.series||"")).includes(norm(wantQuery)));
  const cut=wantAll||wantQuery?shown:shown.slice(0,12);
- return `<section class="want"><div class="section-title"><h2>Want to read <span class="muted small">${list.length}</span></h2><span class="want-head-tools">${list.length?`<input class="want-search" type="search" placeholder="Filter" aria-label="Filter want to read" value="${esc(wantQuery)}">`:""}<button type="button" class="btn small primary" data-want-edit="__new__">+ Add a book</button></span></div>
+ return `<section class="want"><div class="section-title"><h2>Want to read <span class="muted small">${list.length}</span></h2><span class="want-head-tools">${list.length?`<input class="want-search" type="search" placeholder="Filter" aria-label="Filter want to read" value="${esc(wantQuery)}"><select class="want-sort" aria-label="Sort want to read">${Object.keys(order).map(k=>`<option ${k===wantSort?"selected":""}>${k}</option>`).join("")}</select>`:""}<button type="button" class="btn small primary" data-want-edit="__new__">+ Add a book</button></span></div>
  ${wantEditing==="__new__"?`<article class="want-card want-new"><div><strong>Add a book to your list</strong><small>Fill in what you know — only the title is needed. To look it up online instead, use <a href="#book-search">Book Search</a>.</small>${wantForm({id:"__new__",title:"",author:"",kind:"Book"})}</div></article>`:""}
  <div class="want-grid">${cut.map(w=>`<article class="want-card">${media(w,w.title,"want-cover")}<div><strong>${esc(w.title)}</strong><small>${esc([w.author,w.series?`${w.series}${w.seriesNumber?" #"+w.seriesNumber:""}`:"",w.pages?w.pages+" pages":""].filter(Boolean).join(" · "))}</small>
-  ${wantEditing===w.id?wantForm(w):`<div class="want-actions"><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button><button type="button" class="btn small ghost" data-want-edit="${esc(w.id)}">Edit</button><button type="button" class="btn small ghost" data-want-remove="${esc(w.id)}">Remove</button></div>`}</div></article>`).join("")||(list.length?'<p class="muted">No matches.</p>':'<p class="muted">Nothing here yet. Add books you got or want to read with “+ Add a book”.</p>')}</div>${cut.length<shown.length?`<button type="button" class="btn small want-more" data-want-all>Show all ${shown.length}</button>`:""}</section>`;
+  ${wantEditing===w.id?wantForm(w):`${guessLine(w)}<div class="want-actions"><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button><button type="button" class="btn small ghost" data-want-edit="${esc(w.id)}">Edit</button><button type="button" class="btn small ghost" data-want-remove="${esc(w.id)}">Remove</button></div>`}</div></article>`).join("")||(list.length?'<p class="muted">No matches.</p>':'<p class="muted">Nothing here yet. Add books you got or want to read with “+ Add a book”.</p>')}</div>${cut.length<shown.length?`<button type="button" class="btn small want-more" data-want-all>Show all ${shown.length}</button>`:""}</section>`;
 }
+let wantSort="Newest first", wantGuessing=null;
 let wantEditing=null, wantCover=null;
 function wantForm(w){
  return `<form class="want-form" data-want-form="${esc(w.id)}">
@@ -2099,13 +2116,22 @@ function removeWant(id){ const next=structuredClone(journal); next.wantRemoved=[
 document.addEventListener("click",event=>{
  const b=event.target.closest("button"); if(!b) return;
  if(b.hasAttribute("data-want-all")){ wantAll=true; const s=document.querySelector(".want"); if(s) s.outerHTML=wantSection(); }
+ const redraw=()=>{ const s=document.querySelector(".want"); if(s) s.outerHTML=wantSection(); };
+ if(b.dataset.wantGuess){ wantGuessing=wantGuessing===b.dataset.wantGuess?null:b.dataset.wantGuess; redraw(); document.querySelector(wantGuessing?".want .exp-pick button":`[data-want-guess="${CSS.escape(b.dataset.wantGuess)}"]`)?.focus({preventScroll:true}); return; }
+ if(b.dataset.wantExp){
+  const at=b.dataset.wantExp.lastIndexOf(":"), id=b.dataset.wantExp.slice(0,at), n=Number(b.dataset.wantExp.slice(at+1)), w=allWant().find(x=>x.id===id); if(!w) return;
+  if(saveWantEdit(id,{expectation:w.expectation===n?null:n})){ wantGuessing=null; redraw(); document.querySelector(`[data-want-guess="${CSS.escape(id)}"]`)?.focus({preventScroll:true}); }
+  return;
+ }
  if(b.dataset.wantRemove && confirmTap(b)){ removeWant(b.dataset.wantRemove); refreshView(); }
  if(b.dataset.wantStart){
   const w=allWant().find(x=>x.id===b.dataset.wantStart); if(!w) return;
+  finishDialog.close();
   window.pendingWantId=w.id;
-  openEditor({title:w.title,author:w.author,kind:w.kind,series:w.series,status:"reading",start:todayISO(),images:w.images,tags:w.tags,pages:w.pages,published:w.published,isbn:w.isbn,seriesNumber:w.seriesNumber});
+  openEditor({title:w.title,author:w.author,kind:w.kind,series:w.series,status:"reading",start:todayISO(),images:w.images,tags:w.tags,pages:w.pages,published:w.published,isbn:w.isbn,seriesNumber:w.seriesNumber,expectation:w.expectation});
  }
 });
+document.addEventListener("change",event=>{ if(event.target.matches?.(".want-sort")){ wantSort=event.target.value; wantGuessing=null; const s=document.querySelector(".want"); if(s){ s.outerHTML=wantSection(); document.querySelector(".want-sort")?.focus(); } } });
 document.addEventListener("input",event=>{
  if(event.target.matches?.(".want-search")){ wantQuery=event.target.value; const pos=event.target.selectionStart; const s=document.querySelector(".want"); if(s){ s.outerHTML=wantSection(); const i=document.querySelector(".want-search"); i?.focus(); i?.setSelectionRange(pos,pos);} }
 });
@@ -2117,14 +2143,14 @@ function spinPool(){
  const stats=seriesStats();
  for(const s of stats) if(!s.complete&&!s.dropped&&s.read>0&&s.next&&!pool.some(p=>seriesMatch(p.name,s.name))) pool.push({name:s.name,total:s.total,read:s.read,expect:s.expect,next:s.next,source:"Series"});
  for(const p of pool){ const s=stats.find(x=>seriesMatch(x.name,p.name)); if(s&&!p.next) p.next=s.next; }
- for(const w of wantList()) pool.push({name:w.title,total:null,read:0,expect:null,source:"Want to read",want:w});
+ for(const w of wantList()) pool.push({name:w.title,total:null,read:0,expect:w.expectation??appGuess(w)?.value??null,guess:w.expectation==null,source:"Want to read",want:w});
  const f={"Anything":()=>true,"Already started":p=>p.read>0,"Something new":p=>!p.read,"Expect 8+":p=>(p.expect??0)>=8}[spinFilter]||(()=>true);
  return pool.filter(f);
 }
 function spinCardHtml(p){
  if(!p) return '<p class="muted">Nothing matches this filter.</p>';
  const book=p.want||findBook(p.name);
- return `${media(book,p.name,"spin-cover")}<div><span class="eyebrow">${p.want?"From your want-to-read list":p.read?"Pick up where you left off":"Start something new"}</span><h3>${esc(p.name)}</h3><p class="muted">${[book?.author,p.want?.pages?p.want.pages+" pages":"",p.total?`${p.read} of ${p.total} read`:p.read?`${p.read} read`:"",p.expect!=null?`you expect ${fmtRating(p.expect)}/10`:""].filter(Boolean).map(esc).join(" · ")}</p>${p.next?`<p>Next: <strong>${esc(p.next)}</strong></p>`:""}${p.want?`<button type="button" class="btn small primary" data-want-start="${esc(p.want.id)}">Start reading</button>`:seriesStats().some(s=>s.name===p.name||seriesMatch(s.name,p.name))?`<button type="button" class="btn small" data-series-open="${esc(p.name)}">Open the series</button>`:""}</div>`;
+ return `${media(book,p.name,"spin-cover")}<div><span class="eyebrow">${p.want?"From your want-to-read list":p.read?"Pick up where you left off":"Start something new"}</span><h3>${esc(p.name)}</h3><p class="muted">${[book?.author,p.want?.pages?p.want.pages+" pages":"",p.total?`${p.read} of ${p.total} read`:p.read?`${p.read} read`:"",p.expect!=null?`${p.guess?"the app expects":"you expect"} ${fmtRating(p.expect)}/10`:""].filter(Boolean).map(esc).join(" · ")}</p>${p.next?`<p>Next: <strong>${esc(p.next)}</strong></p>`:""}${p.want?`<button type="button" class="btn small primary" data-want-start="${esc(p.want.id)}">Start reading</button>`:seriesStats().some(s=>s.name===p.name||seriesMatch(s.name,p.name))?`<button type="button" class="btn small" data-series-open="${esc(p.name)}">Open the series</button>`:""}</div>`;
 }
 function spinSection(){
  const pool=spinPool();
@@ -2139,6 +2165,67 @@ function spin(){
  let n=0; card.classList.add("spinning");
  spinTimer=setInterval(()=>{ n++; const p=n<14?pool[Math.floor(Math.random()*pool.length)]:final; card.innerHTML=`<div class="spin-flick"><h3>${esc(p.name)}</h3></div>`; if(n>=14){ clearInterval(spinTimer); card.classList.remove("spinning"); card.innerHTML=spinCardHtml(final); } },65);
 }
+/* ----- just finished: rating, a sentence, and how it compares ----- */
+const finishDialog=document.querySelector("#finish-book");
+let finish=null; /* {book,rating,changed} */
+const finishVerdict=()=>{
+ const {book,rating}=finish; if(rating==null) return '<span class="muted">Pick a number to see how it compares.</span>';
+ const you=book.expectation, g=appGuess(book), lines=[];
+ if(typeof you==="number") lines.push(`You expected <b>${fmtRating(you)}</b> ${diffBadge(Math.round((rating-you)*10)/10)}`);
+ if(g) lines.push(`The app said <b>${fmtRating(g.value)}</b> ${diffBadge(Math.round((rating-g.value)*10)/10)}`);
+ if(typeof you==="number"&&g) lines.push(`<strong>${{you:"You were closer.",app:"The app was closer.",tie:"It’s a draw."}[closer(rating,you,g.value)]}</strong>`);
+ return lines.join("<br>")||'<span class="muted">No guess to compare this one with.</span>';
+};
+function openFinish(book){
+ finish={book,rating:book.rating??null,changed:false};
+ if(dialog.open) dialog.close();
+ document.querySelector("#finish-body").innerHTML=`<form class="finish-form" novalidate><div class="finish-head">${media(book,book.title,"finish-cover")}<div><span class="eyebrow">Finished</span><h2 id="finish-title">${esc(book.title)}</h2><p class="muted">${esc(book.author||book.kind)}</p></div></div>
+ <div class="finish-rate"><div class="finish-rate-top"><h3>How was it?</h3><output class="finish-score"></output></div><div class="finish-picks"></div><div class="finish-verdict" aria-live="polite"></div></div>
+ <label>In a sentence or two<textarea name="note" rows="3" maxlength="8000" placeholder="Optional. You can write the full review later."></textarea>${(book.body||[]).some(x=>String(x).trim())?'<small class="muted">Added below what you already wrote.</small>':""}</label>
+ <label>Finished on<input type="date" name="end" value="${todayISO()}" max="${todayISO()}"></label>
+ <div class="actions"><button class="btn primary">Save</button><button type="button" class="btn" data-finish-full>Full editor</button></div><p class="finish-err small" role="alert"></p></form>`;
+ drawFinish(); openDialog(finishDialog); finishDialog.scrollTop=0;
+}
+function drawFinish(){
+ const v=finish.rating, whole=v==null?null:Math.floor(v), half=v!=null&&v%1>=0.25;
+ document.querySelector(".finish-picks").innerHTML=pickRow(whole,"Your rating",n=>`data-finish-rate="${n}"`)+`<button type="button" class="finish-half ${half?"active":""}" aria-pressed="${half}" data-finish-half ${v==null||whole===10?"disabled":""}>+ ½</button>`;
+ document.querySelector(".finish-score").innerHTML=v==null?"":`<b style="color:${ratingInk(v)}">${fmtRating(v)}</b>/10`;
+ document.querySelector(".finish-verdict").innerHTML=finishVerdict();
+}
+function finishDone(book){
+ const s=book.series?seriesByName(book.series):null, y=Number((book.end||"").slice(0,4))||thisYear, goal=goalFor(y), n=finishedIn(y).length;
+ const next=s&&!s.complete?wantList().filter(w=>w.series&&seriesMatch(w.series,s.name)).sort((a,b)=>(parseFloat(a.seriesNumber)||999)-(parseFloat(b.seriesNumber)||999)).find(w=>!(parseFloat(w.seriesNumber)<parseFloat(book.seriesNumber))):null;
+ document.querySelector("#finish-body").innerHTML=`<div class="finish-result"><span class="eyebrow">Saved</span><h2 id="finish-title">${esc(book.title)}</h2>${book.rating!=null?`<p class="finish-big" style="color:${ratingInk(book.rating)}">${fmtRating(book.rating)}<small>/10</small></p><div class="finish-verdict">${finishVerdict()}</div>`:""}
+ <p class="muted">${n===1?`Your first finished book of ${y}.`:`Number ${n} in ${y}.`}${goal?` ${n>=goal?"Goal reached!":`${goal-n} to go to your goal.`}`:""}${s&&s.total?` ${esc(s.name)}: ${s.read} of ${s.total} read${s.complete?", series complete!":"."}`:""}</p>
+ ${next?`<div class="finish-next">${media(next,next.title,"row-cover")}<span><small class="muted">Next in the series</small><strong>${esc(next.title)}</strong></span><button type="button" class="btn small primary" data-want-start="${esc(next.id)}">Start reading</button></div>`:""}
+ <div class="actions">${s?.complete&&!seriesReviewed(s)?`<button type="button" class="btn primary" data-finish-series="${esc(s.name)}">✎ Review the series</button>`:""}<button type="button" class="btn ${s?.complete&&!seriesReviewed(s)?"":"primary"}" data-finish-close>Done</button><button type="button" class="btn" data-finish-open="${ids.get(book)}">Open the entry</button></div></div>`;
+ finishDialog.scrollTop=0;
+}
+document.addEventListener("click",event=>{
+ const b=event.target.closest("button"); if(!b) return; const d=b.dataset;
+ if(d.finish!==undefined){ const book=all[Number(d.finish)]; if(book) openFinish(book); return; }
+ if(!finish) return;
+ if(d.finishRate){ const n=Number(d.finishRate); finish.rating=finish.rating!=null&&Math.floor(finish.rating)===n&&finish.rating%1<0.25?null:n; finish.changed=true; drawFinish(); document.querySelector(`[data-finish-rate="${n}"]`)?.focus({preventScroll:true}); }
+ if(b.hasAttribute("data-finish-half")){ const w=Math.floor(finish.rating); finish.rating=finish.rating%1>=0.25?w:w+0.5; finish.changed=true; drawFinish(); document.querySelector("[data-finish-half]").focus({preventScroll:true}); }
+ if(b.hasAttribute("data-finish-full")){ const book=finish.book; finishDialog.close(); openEditor({},book); }
+ if(b.hasAttribute("data-finish-close")) finishDialog.close();
+ if(d.finishOpen!==undefined){ const book=all[Number(d.finishOpen)]; finishDialog.close(); if(book) showBook(book); }
+ if(d.finishSeries){ finishDialog.close(); showSeries(d.finishSeries); document.querySelector("[data-sr-edit]")?.click(); }
+});
+document.addEventListener("submit",event=>{
+ const f=event.target.closest(".finish-form"); if(!f) return; event.preventDefault();
+ const err=f.querySelector(".finish-err"), end=f.elements.end.value||todayISO(), note=f.elements.note.value.trim();
+ const book=sameEntry(finish.book)||finish.book;
+ if(book.start&&end<book.start){ err.textContent="The finish date is before the day you started."; return; }
+ const patch={status:"finished",end,rating:finish.rating,year:Number(end.slice(0,4)),dateLabel:""};
+ if(note) patch.body=[...(book.body||[]),...note.split(/\n\s*\n/).map(x=>x.trim()).filter(Boolean)];
+ if(book.progress){ const q={...book.progress}; if(q.chaptersTotal) q.chapters=q.chaptersTotal; if(q.volumesTotal) q.volumes=q.volumesTotal; patch.progress=q; }
+ const fresh=patchEntry(book,patch);
+ if(!fresh){ err.textContent="Couldn’t save: this browser’s storage is full."; return; }
+ finish={book:fresh,rating:fresh.rating??null,changed:false};
+ const y=window.scrollY; render(); scrollBackTo(y); finishDone(fresh);
+});
+finishDialog.addEventListener("click",event=>{ if(event.target===finishDialog&&!finishDialog.querySelector("form")) finishDialog.close(); });
 /* ----- expectation vs reality ----- */
 function expectationItems(yearFilter=null){
  const items=entries.filter(b=>typeof b.expectation==="number"&&b.rating!=null&&isDone(b)&&(!yearFilter||b.year===yearFilter)).map(b=>({name:b.title,book:b,expect:b.expectation,rating:b.rating,author:b.author||"",kind:"Entry"}));
@@ -2152,6 +2239,31 @@ function expectationItems(yearFilter=null){
  return items.map(i=>({...i,diff:Math.round((i.rating-i.expect)*10)/10})).sort((a,b)=>b.diff-a.diff);
 }
 const diffBadge=d=>`<span class="diff ${d>0?"up":d<0?"down":"flat"}">${d>0?"+":""}${fmtRating(d)}</span>`;
+/* The app's guess for a book: your overall average, moved towards how you rated its author, its series and, a little, its tags.
+   Few ratings move it less than many. Without a rated book by the author or in the series there is no guess.
+   For a finished book only books finished before it count, so the guess stays what it was. */
+const guessCtx=()=>memo("guessCtx",()=>{
+ const R=entries.filter(b=>b.rating!=null&&isDone(b)).map(b=>({b,r:b.rating,a:splitAuthors(b.author),t:tagsOf(b),d:finishDate(b)||String(b.year||"")}));
+ return {R,found:new Map()};
+});
+const shrunk=(list,k)=>list.length?list.reduce((x,y)=>x+y,0)/(list.length+k):0;
+function appGuess(book){
+ const ctx=guessCtx(); if(ctx.found.has(book)) return ctx.found.get(book);
+ const until=book.rating!=null&&isDone(book)?finishDate(book):"";
+ const P=ctx.R.filter(x=>x.b!==book&&(!until||x.d<until)); let out=null;
+ const A=new Set(splitAuthors(book.author)), mine=P.filter(x=>x.a.some(n=>A.has(n))), line=book.series?P.filter(x=>x.b.series&&seriesMatch(x.b.series,book.series)):[];
+ if(P.length>=20&&(mine.length||line.length)){
+  const mu=mean(P.map(x=>x.r)), base=mu+shrunk(P.filter(x=>x.b.kind===book.kind).map(x=>x.r-mu),15);
+  let v=base+shrunk(mine.map(x=>x.r-base),2);
+  v+=shrunk(line.map(x=>x.r-v),1);
+  const tags=tagsOf(book).map(t=>P.filter(x=>x.t.includes(t)).map(x=>x.r-base)).filter(l=>l.length).map(l=>shrunk(l,5));
+  if(tags.length) v+=mean(tags)*(mine.length?.4:1);
+  const src=line.length?line:mine, name=line.length?line[0].b.series:[...A].find(n=>mine.some(x=>x.a.includes(n)));
+  out={value:Math.round(Math.max(1,Math.min(10,v))*10)/10,why:`${name}: ${fmtRating(mean(src.map(x=>x.r)))} over ${src.length} ${src.length===1?"book":"books"}`};
+ }
+ ctx.found.set(book,out); return out;
+}
+const closer=(rating,you,app)=>{ const a=Math.abs(rating-you), b=Math.abs(rating-app); return Math.abs(a-b)<0.05?"tie":a<b?"you":"app"; };
 const expPos=v=>((Math.min(10,Math.max(1,v))-1)/9*100).toFixed(1);
 function expRow(i){
  const a=expPos(i.expect), b=expPos(i.rating), up=i.diff>0?"up":i.diff<0?"down":"flat";
@@ -2161,7 +2273,10 @@ function expRow(i){
 }
 const expKey=`<p class="exp-key small muted"><span><i class="expd-dot guess"></i> what you expected</span><span><i class="expd-dot got up"></i> better</span><span><i class="expd-dot got down"></i> worse</span></p>`;
 /* ten taps from 1 to 10; tapping the chosen one again clears it */
-const expPick=b=>`<div class="exp-pick" role="group" aria-label="Expected rating for ${esc(b.title)}">${Array.from({length:10},(_,n)=>`<button type="button" class="${Math.round(b.expectation)===n+1?"active":""}" aria-pressed="${Math.round(b.expectation)===n+1}" data-exp-set="${ids.get(b)}:${n+1}">${n+1}</button>`).join("")}</div>`;
+const pickRow=(value,label,attr)=>`<div class="exp-pick" role="group" aria-label="${esc(label)}">${Array.from({length:10},(_,n)=>{ const on=typeof value==="number"&&Math.round(value)===n+1; return `<button type="button" class="${on?"active":""}" aria-pressed="${on}" ${attr(n+1)}>${n+1}</button>`; }).join("")}</div>`;
+const expPick=b=>pickRow(b.expectation,`Expected rating for ${b.title}`,n=>`data-exp-set="${ids.get(b)}:${n}"`);
+/* while reading, the app shows its guess only after you made yours */
+const appSays=b=>{ if(typeof b.expectation!=="number") return ""; const g=appGuess(b); return g?`<p class="app-says small muted">The app says <b>${fmtRating(g.value)}</b> <span>(${esc(g.why)})</span></p>`:'<p class="app-says small muted">The app has no guess: you haven’t rated this author or series before.</p>'; };
 const expWaiting=()=>ordered.filter(b=>isReading(b)&&b.rating==null);
 function expSummary(items){
  const up=items.filter(i=>i.diff>0).length, down=items.filter(i=>i.diff<0).length;
@@ -2181,10 +2296,16 @@ function expectationHome(){
  const picks=items.length>1?[items[0],items.at(-1)]:items;
  return `<section class="exp-home">${heading("Expectation vs. reality","expectations","See all")}<div class="panel">${items.length?`<p class="exp-line">${expSummary(items).line}</p><ol class="expd-list">${picks.map(expRow).join("")}</ol>${expKey}`:""}${open?`<p class="small exp-open"><a class="author-link" href="#expectations">${open===1?"One book you’re reading has":`${open} books you’re reading have`} no expectation yet →</a></p>`:""}</div></section>`;
 }
+function duelPart(){
+ const list=entries.filter(b=>typeof b.expectation==="number"&&b.rating!=null&&isDone(b)).map(b=>({b,g:appGuess(b)})).filter(x=>x.g), n={you:0,app:0,tie:0};
+ for(const x of list) n[closer(x.b.rating,x.b.expectation,x.g.value)]++;
+ return `<section class="duel">${heading("You against the app")}${list.length?metrics([[n.you,"You were closer"],[n.tie,"Draw"],[n.app,"The app was closer"]]):'<p class="muted">Starts with the first book you guess and then rate.</p>'}<p class="muted small">The app guesses from how you rated the author, the series and the tags before. Tested on your own past ratings it was off by about 1.4 points, so there’s room to beat it.</p></section>`;
+}
 function expectationsPage(){
  const items=expectationItems(), wait=expWaiting(), m=items.length?expSummary(items):null;
  return `<h1>Expectation vs. reality</h1>${m?metrics([[m.up,"Better than expected"],[m.same,"As expected"],[m.down,"Worse than expected"]])+expFacts(items):`<p class="muted">Say what you expect before you finish a book. Once you rate it, it shows up here.</p>`}
- ${wait.length?`<section class="exp-wait">${heading("What do you expect?")}<p class="muted small">The books you’re reading now. Tap a number, and change it as often as you like until you rate the book.</p><ol>${wait.map(b=>`<li class="panel"><button type="button" class="exp-book" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span><strong>${esc(b.title)}</strong><small class="muted">${esc(b.author||b.kind)}</small></span></button>${expPick(b)}</li>`).join("")}</ol></section>`:""}
+ ${wait.length?`<section class="exp-wait">${heading("What do you expect?")}<p class="muted small">The books you’re reading now. Tap a number, then see what the app would guess. You can change yours until you rate the book.</p><ol>${wait.map(b=>`<li class="panel"><button type="button" class="exp-book" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span><strong>${esc(b.title)}</strong><small class="muted">${esc(b.author||b.kind)}</small></span></button>${expPick(b)}${appSays(b)}</li>`).join("")}</ol></section>`:""}
+ ${duelPart()}
  ${items.length?`<section>${heading("How it turned out")}${expKey}<ol class="expd-list">${items.map(expRow).join("")}</ol><p class="muted small">Series come from the expectations on your To Read list and use your series review, or the average of the books you’ve rated so far.</p></section>`:""}`;
 }
 document.addEventListener("click",event=>{
@@ -2379,11 +2500,11 @@ function showBook(book,{journalEntry=false}={}){
  const isSeries=series.includes(book);
  const related=entries.filter(b=>b.series===book.title);
  const range = book.start && book.end ? date(book.start)+" – "+date(book.end) : (isReading(book)||isOnHold(book)||isDropped(book))&&book.start ? "Started "+date(book.start)+(isOnHold(book)?" · on hold":isDropped(book)?" · dropped":"") : book.dateLabel || "";
- document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button>${!isSeries&&isReading(book)?`<button class="btn" data-hold="${ids.get(book)}">⏸ Put on hold</button>`:""}${!isSeries&&(isOnHold(book)||isDropped(book))?`<button class="btn primary" data-resume="${ids.get(book)}">▶ ${isDropped(book)?"Pick it up again":"Resume reading"}</button>`:""}<button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
+ document.querySelector("#review").innerHTML = `<div class="review-head">${cover(book)}<div><span class="eyebrow">${esc(isSeries?"Series journal":book.kind)}${book.series?" · "+esc(book.series):""}</span><h2 id="detail-title">${esc(book.title)}</h2>${book.author?`<div class="muted">${authorLinks(book.author)}</div>`:""}<div class="muted">${esc(range||book.year||"")} ${score(book)}${book.rating==null&&!isSeries?" Unrated":""}</div>${isSeries?"":`<div class="detail-actions"><button class="btn" data-favorite="${ids.get(book)}" aria-pressed="${favorites.includes(book.title)}">${favorites.includes(book.title)?"★ Favorite":"☆ Add to favorites"}</button>${!isSeries&&isReading(book)?`<button class="btn primary" data-finish="${ids.get(book)}">✓ I finished it</button><button class="btn" data-hold="${ids.get(book)}">⏸ Put on hold</button>`:""}${!isSeries&&(isOnHold(book)||isDropped(book))?`<button class="btn primary" data-resume="${ids.get(book)}">▶ ${isDropped(book)?"Pick it up again":"Resume reading"}</button>`:""}<button class="btn" data-edit="${ids.get(book)}">Edit entry</button><button class="btn danger" data-delete="${ids.get(book)}">Delete</button></div>`}</div></div>
  ${!isSeries&&book.progress&&!isDone(book)?`<div class="progress-line"><span>${isDropped(book)?"Stopped at":"Read so far"}: <b>${esc(progressText(book))}</b></span>${isReading(book)||isOnHold(book)?`<span class="progress-btns">${book.progress.chapters!=null||book.progress.chaptersTotal?`<button type="button" class="btn small" data-prog="${ids.get(book)}:chapters">+1 chapter</button>`:""}${book.progress.volumes!=null||book.progress.volumesTotal?`<button type="button" class="btn small" data-prog="${ids.get(book)}:volumes">+1 volume</button>`:""}</span>`:""}</div>`:""}
  ${(()=>{ const f=[book.pages?`${number(book.pages)} pages`:"",book.published?`first published ${esc(book.published)}`:"",book.series&&!series.includes(book)?`<button type="button" class="link-btn" data-series-open="${esc(book.series)}">${book.seriesNumber?`#${esc(book.seriesNumber)} in `:"Part of "}${esc(book.series)}</button>`:""].filter(Boolean); return f.length?`<p class="facts muted small">${f.join(" · ")}</p>`:""; })()}
  ${tagChips(book)}
- ${!isSeries&&isReading(book)&&book.rating==null?`<div class="exp-ask"><span>What do you expect?</span>${expPick(book)}</div>`:!isSeries&&typeof book.expectation==="number"&&book.rating!=null&&isDone(book)?`<p class="exp-told">You expected <b>${fmtRating(book.expectation)}</b> and gave it <b>${fmtRating(book.rating)}</b> ${diffBadge(Math.round((book.rating-book.expectation)*10)/10)}</p>`:""}
+ ${!isSeries&&isReading(book)&&book.rating==null?`<div class="exp-ask"><span>What do you expect?</span>${expPick(book)}${appSays(book)}</div>`:!isSeries&&typeof book.expectation==="number"&&book.rating!=null&&isDone(book)?`<p class="exp-told">You expected <b>${fmtRating(book.expectation)}</b> and gave it <b>${fmtRating(book.rating)}</b> ${diffBadge(Math.round((book.rating-book.expectation)*10)/10)}${(g=>g?` <span>The app said <b>${fmtRating(g.value)}</b>${{you:", so you were closer",app:", so it was closer",tie:", just as close"}[closer(book.rating,book.expectation,g.value)]}.</span>`:"")(appGuess(book))}</p>`:""}
  <div class="review-body">${(book.body||[]).map(p=>`<p>${esc(p)}</p>`).join("")||'<p class="muted">No written review in the journal.</p>'}</div>
  ${detailExtras(book)}
  ${(book.images||[]).slice(1).map(src=>`<img class="review-art" src="${esc(src)}" alt="Illustration from the journal" loading="lazy" onerror="this.remove()">`).join("")}
@@ -3235,7 +3356,7 @@ const Cloud={
 };
 /* Something is half typed or being edited: don't redraw or reload underneath it. */
 function editingNow(){
- if(le || sheetDraft || document.querySelector("#log-book[open],#picker[open]")) return true;
+ if(le || sheetDraft || document.querySelector("#log-book[open],#picker[open],#finish-book[open] form")) return true;
  const seen=e=>e.getClientRects().length>0;
  if([...document.querySelectorAll(".want-form,.plan-form,.series-edit,.series-add,.reread-form,.series-review-form")].some(seen)) return true;
  if([...document.querySelectorAll(".quote-form textarea")].some(t=>seen(t)&&t.value.trim())) return true;
