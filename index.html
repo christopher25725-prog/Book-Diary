@@ -286,6 +286,7 @@ button.award-winner:hover strong{color:var(--gold)}
 .reads{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}.reads li{display:flex;align-items:center;gap:12px;padding:7px 10px;background:#191a1c;border-radius:6px}.reads li span{flex:1}.reads b{font:1.05rem var(--serif);font-weight:400}
 .reread-form{grid-template-columns:repeat(3,minmax(0,1fr));margin:6px 0}
 .detail-quotes{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:10px}.detail-quotes li{position:relative;padding:10px 40px 10px 14px;border-left:3px solid var(--gold);background:#191a1c;border-radius:0 6px 6px 0}.detail-quotes blockquote{margin:0;font:1.05rem/1.5 var(--serif);font-style:italic}.detail-quotes .icon{position:absolute;top:6px;right:6px}
+.series-review .review-body{margin:0 0 12px}.sr-rating{margin:0 0 8px}.sr-rating b{font:1.9rem/1 var(--serif);font-weight:400}.series-review-form{display:grid;gap:12px}.series-review-form label{display:grid;gap:5px;font-size:.82rem;color:var(--muted)}.series-review-form input,.series-review-form textarea{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px;font:inherit;width:100%;min-width:0}.series-review-form input{max-width:260px}.series-review-form textarea{font-size:1rem;line-height:1.55;resize:vertical;min-height:180px}.series-review-form input:focus,.series-review-form textarea:focus{border-color:var(--gold);outline:none}.series-review-form p{margin:0}.series-review-form .actions{flex-wrap:wrap}
 .quote-form{display:grid;grid-template-columns:minmax(0,1fr) 80px auto;gap:8px;align-items:start}.quote-form textarea,.quote-form input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:4px;padding:8px 10px;font:inherit;resize:vertical}.quote-form textarea:focus,.quote-form input:focus{border-color:var(--gold);outline:none}
 .diff{display:inline-block;min-width:3.2em;text-align:center;border-radius:4px;padding:1px 6px;font-size:.8rem;font-weight:650}.diff.up{background:#25272a;color:#8fd3b0}.diff.down{background:#27292c;color:#f28b82}.diff.flat{background:#232427;color:var(--muted)}
 /* profile extras */
@@ -516,7 +517,7 @@ button.yir-stat{font:inherit;color:inherit;text-align:left;cursor:pointer}button
  .panel .bar,.bar-link{grid-template-columns:minmax(0,46%) 1fr 34px}
  .metric:nth-child(2n){border-right:0}.metric:nth-child(n+3){border-top:1px solid var(--line)}.metric:nth-child(-n+2){border-bottom:0}.metric:last-child:nth-child(odd){grid-column:1/-1}
  .btn.small,.mode-switch button{min-height:38px}.icon{min-width:36px;min-height:36px}.tag-chip{min-height:30px}
- .editor input,.editor select,.editor textarea,.want-form input,.want-form select,.plan-form input,.series-edit input,.series-add input,.quote-form textarea,.quote-form input,.le-text,.le-num,.le-chip input,.toolbar input,.toolbar select{font-size:16px}
+ .editor input,.editor select,.editor textarea,.want-form input,.want-form select,.plan-form input,.series-edit input,.series-add input,.series-review-form input,.series-review-form textarea,.quote-form textarea,.quote-form input,.le-text,.le-num,.le-chip input,.toolbar input,.toolbar select{font-size:16px}
 }
 </style>
 </head>
@@ -611,7 +612,11 @@ function refreshJournal(){
   ...base.entries.filter(b=>!deleted.has(b.title)).map(b=>{const merged={...b,...journal.edits[b.title]}; if(!merged.author && b.author) merged.author=b.author; return merged;}),
   ...journal.books.filter(b=>!baseKeys.has(bookKey(b)))
  ];
- series = [...base.series,...journal.series.filter(s=>!base.series.some(x=>x.title===s.title))];
+ series = [...base.series,...journal.series.filter(s=>!base.series.some(x=>x.title===s.title))].map(s=>{ const v=journal.seriesInfo?.[s.title]?.review; return v?{...s,body:v.body||[],rating:v.rating??null}:s; });
+ for(const [name,info] of Object.entries(journal.seriesInfo||{})) if(info?.review&&!series.some(s=>s.title===name)){
+  const pic=entries.filter(b=>b.series===name&&b.images?.[0]).at(-1);
+  series.push({title:name,rating:info.review.rating??null,kind:pic?.kind||"Book",series:"",images:pic?[pic.images[0]]:[],body:info.review.body||[],year:null,source:"Series review"});
+ }
  sheets = {...base.sheets,...journal.sheets};
  /* a book keeps its number for as long as the page is open, so a button can never point at a different book after a sync */
  all = []; ids = new Map();
@@ -1735,7 +1740,7 @@ function seriesCard(s){
  const editing=seriesEditing===s.name;
  return `<article class="series-card ${s.complete?"complete":""}">
   ${seriesBtn(s.name,media({images:s.image?[s.image]:[]},s.name,"series-img"),"series-cover")}
-  <div class="series-body"><h3>${seriesBtn(s.name,esc(s.name),"series-title")}</h3><small class="muted">${esc(s.authors.join(" & ")||"")}</small>
+  <div class="series-body"><h3>${seriesBtn(s.name,esc(s.name),"series-title")}</h3><small class="muted">${esc(s.authors.join(" & ")||"")}${seriesReviewed(s)?`${s.authors.length?" · ":""}✎ Reviewed${s.sj.rating!=null?` ${fmtRating(s.sj.rating)}/10`:""}`:""}</small>
    <div class="series-progress"><span class="bar" aria-hidden="true"><i style="width:${s.total?pct:0}%"></i></span><span>${s.read}${s.total?` of ${s.total}`:""} read${s.complete?" · complete":""}</span></div>
    <div class="series-rate"><b style="color:${ratingInk(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>avg</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
    ${s.reading.length?`<p class="series-next"><span class="tag-inline">Reading</span> ${esc(s.reading[0].title)}</p>`:s.complete?"":`<p class="series-next"><span class="muted">Up next:</span> ${s.next?esc(s.next):'<span class="muted">not set</span>'}</p>`}
@@ -1810,6 +1815,37 @@ function seriesEditTools(s){
 }
 
 function seriesByName(name){ return seriesStats().find(s=>s.name===name)||seriesStats().find(s=>seriesMatch(s.name,name)); }
+/* ----- review of a whole series ----- */
+const dateNote=p=>/^[\d.\s–—-]+$/.test(String(p));
+const seriesReviewed=s=>Boolean(s.sj&&(s.sj.rating!=null||(s.sj.body||[]).some(p=>String(p).trim()&&!dateNote(p))));
+let seriesDraft=null; /* {name,rating,text,changed}: kept while you write, also when the window is closed in between */
+function seriesReviewPart(s){
+ const body=s.sj?.body||[], has=seriesReviewed(s);
+ if(seriesDraft?.name===s.name) return `<section class="series-review">${heading("Your series review")}<form class="series-review-form" data-series-review="${esc(s.name)}"><label>Rating for the whole series, out of 10<input type="number" name="rating" min="1" max="10" step="0.1" inputmode="decimal" value="${esc(seriesDraft.rating)}" placeholder="${s.avg==null?"Unrated":`Your books average ${fmtRating(s.avg)}`}"></label><label>Review<textarea name="text" rows="9" maxlength="30000" placeholder="What did you think of the series as a whole?">${esc(seriesDraft.text)}</textarea></label><p class="muted small">Leave an empty line to start a new paragraph.</p><div class="actions"><button class="btn primary">Save review</button><button type="button" class="btn" data-sr-cancel>Cancel</button>${has?`<button type="button" class="btn ghost" data-sr-delete>Delete review</button>`:""}</div><p class="small sr-msg" role="status"></p></form></section>`;
+ return `<section class="series-review">${heading("Your series review")}${s.sj?.rating!=null?`<p class="sr-rating"><b style="color:${ratingInk(s.sj.rating)}">${fmtRating(s.sj.rating)}</b> <small class="muted">out of 10 for the whole series</small></p>`:""}${body.length?`<div class="review-body">${body.map(p=>`<p${dateNote(p)?' class="muted small"':""}>${esc(p)}</p>`).join("")}</div>`:""}<button type="button" class="btn small ${has?"ghost":"primary"}" data-sr-edit>✎ ${has?"Edit series review":"Write a series review"}</button></section>`;
+}
+function saveSeriesReview(name,review){
+ const next=structuredClone(journal); next.seriesInfo={...(next.seriesInfo||{})};
+ const info={...(next.seriesInfo[name]||{})};
+ if(review.rating!=null||review.body.length||base.series.some(s=>s.title===name)) info.review=review; else delete info.review;
+ if(Object.keys(info).length) next.seriesInfo[name]=info; else delete next.seriesInfo[name];
+ if(!saveJournal(next)) return false;
+ journal=next; seriesDraft=null; refreshJournal(); reshowSeries(); refreshViewBehind(); document.querySelector(".series-review")?.scrollIntoView({block:"start"}); return true;
+}
+document.addEventListener("click",event=>{
+ const b=event.target.closest("[data-sr-edit],[data-sr-cancel],[data-sr-delete]"); if(!b||!seriesShown) return;
+ if(b.hasAttribute("data-sr-edit")){ const sj=seriesByName(seriesShown)?.sj; seriesDraft={name:seriesShown,rating:sj?.rating??"",text:(sj?.body||[]).join("\n\n"),changed:false}; reshowSeries(); const t=document.querySelector(".series-review-form textarea"); t?.focus({preventScroll:true}); t?.setSelectionRange(t.value.length,t.value.length); document.querySelector(".series-review")?.scrollIntoView({block:"nearest"}); }
+ else if(b.hasAttribute("data-sr-cancel")){ if(seriesDraft?.changed&&!confirmTap(b,"Discard changes?")) return; seriesDraft=null; reshowSeries(); }
+ else if(confirmTap(b,"Delete it?")&&!saveSeriesReview(seriesShown,{body:[],rating:null})) document.querySelector(".sr-msg").textContent="Couldn’t save: this browser’s storage is full.";
+});
+document.addEventListener("input",event=>{
+ const f=event.target.closest?.(".series-review-form"); if(f) seriesDraft={name:f.dataset.seriesReview,rating:f.elements.rating.value,text:f.elements.text.value,changed:true};
+});
+document.addEventListener("submit",event=>{
+ const f=event.target.closest(".series-review-form"); if(!f) return; event.preventDefault();
+ const v=parseFloat(f.elements.rating.value), body=f.elements.text.value.split(/\n\s*\n/).map(p=>p.trim()).filter(Boolean);
+ if(!saveSeriesReview(f.dataset.seriesReview,{rating:isNaN(v)?null:Math.min(10,Math.max(1,v)),body,updated:todayISO()})) document.querySelector(".sr-msg").textContent="Couldn’t save: this browser’s storage is full.";
+});
 const seriesBtn=(name,inner,cls)=>`<button type="button" class="${cls}" data-series-open="${esc(name)}" aria-label="Open the series ${esc(name)}">${inner}</button>`;
 function showSeries(name){
  const s=seriesByName(name); if(!s) return;
@@ -1827,10 +1863,10 @@ function showSeries(name){
   <div class="series-rate"><b style="color:${ratingInk(s.avg)}">${s.avg==null?"—":fmtRating(s.avg)}</b><small>your average</small>${trendBadge(s.trend)}${sparkline(s.rated.map(b=>b.rating))}</div>
   ${!s.complete&&!s.reading.length&&s.next?`<p class="series-next"><span class="muted">Up next:</span> ${esc(s.next)}</p>`:""}
  </div></div>
- ${s.sj?.body?.length?`<div class="review-body">${s.sj.body.map(p=>`<p>${esc(p)}</p>`).join("")}</div>`:""}
+ ${seriesReviewPart(s)}
  <section>${heading(`Books you’ve logged · ${books.length}`)}<ol class="series-books ${seriesEditOpen?"editing":""}">${books.map(b=>`<li><button type="button" data-id="${ids.get(b)}">${media(b,b.title,"row-cover")}<span class="sb-no">${num(b)!=null?"#"+num(b):""}</span><span class="rank-name"><strong>${esc(b.title)}</strong><small>${esc(isReading(b)?"Reading now":finishDate(b)?date(finishDate(b)):b.dateLabel||"")}</small></span><b style="color:${ratingInk(b.rating)}">${b.rating==null?"—":fmtRating(b.rating)}</b></button>${seriesEditOpen?`<span class="sb-edit"><input type="number" min="0" max="9999" step="0.1" value="${esc(b.seriesNumber??"")}" placeholder="#" aria-label="Number of ${esc(b.title)} in the series" data-series-num="${ids.get(b)}"><button type="button" class="btn small ghost" data-series-unlink="${ids.get(b)}" title="Take this book out of the series">Remove</button></span>`:""}</li>`).join("")}</ol>${seriesEditTools(s)}</section>
  ${wants.length?`<section>${heading("On your want-to-read list")}<ol class="series-books">${wants.map(w=>`<li><div class="sb-want">${media(w,w.title,"row-cover")}<span class="sb-no">${w.seriesNumber?"#"+esc(w.seriesNumber):""}</span><span class="rank-name"><strong>${esc(w.title)}</strong><small>${esc(w.pages?w.pages+" pages":"")}</small></span><button type="button" class="btn small primary" data-want-start="${esc(w.id)}">Start reading</button></div></li>`).join("")}</ol></section>`:""}
- ${s.sj?`<p class="small"><button type="button" class="btn small ghost" data-series-journal="${ids.get(s.sj)}">Open the series journal entry</button></p>`:""}`;
+ ${s.sj?.images?.length>1?`<p class="small"><button type="button" class="btn small ghost" data-series-journal="${ids.get(s.sj)}">Open the series journal entry</button></p>`:""}`;
  openDialog(dialog);
  dialog.scrollTop=same?keep:0;
 }
@@ -2425,7 +2461,7 @@ document.addEventListener("click",event=>{
  if(event.target.closest(".le,.edit-table")) return;
  if(confirm("You have unsaved changes in this list. Leave without saving?")){ le=null; sheetDraft=null; } else { event.preventDefault(); event.stopImmediatePropagation(); }
 },true);
-window.addEventListener("beforeunload",event=>{ if(listEditChanged()||(logDialog.open&&editorChanged())) event.preventDefault(); });
+window.addEventListener("beforeunload",event=>{ if(listEditChanged()||seriesDraft?.changed||(logDialog.open&&editorChanged())) event.preventDefault(); });
 render(); shownHash=location.hash;
 
 </script>
@@ -3132,7 +3168,7 @@ const Cloud={
 function editingNow(){
  if(le || sheetDraft || document.querySelector("#log-book[open],#picker[open]")) return true;
  const seen=e=>e.getClientRects().length>0;
- if([...document.querySelectorAll(".want-form,.plan-form,.series-edit,.series-add,.reread-form")].some(seen)) return true;
+ if([...document.querySelectorAll(".want-form,.plan-form,.series-edit,.series-add,.reread-form,.series-review-form")].some(seen)) return true;
  if([...document.querySelectorAll(".quote-form textarea")].some(t=>seen(t)&&t.value.trim())) return true;
  return Boolean(document.activeElement?.matches("main input,main textarea,dialog input,dialog textarea"));
 }
